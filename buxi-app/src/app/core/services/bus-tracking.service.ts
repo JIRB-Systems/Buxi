@@ -104,7 +104,14 @@ export class BusTrackingService implements OnDestroy {
     return data as Parada[];
   }
 
+  // Sin cuenta la base niega la tabla de buses (solo se ven los de las
+  // empresas que uno sigue) y la consulta salía como un 401 en la consola en
+  // cada carga del mapa. Sin sesión ni se pregunta: los datos de cada bus
+  // llegan igual con su posición (buses_en_vivo). getSession lee la sesión
+  // guardada en el teléfono, no va a la red.
   async getActiveBuses(): Promise<Bus[]> {
+    const { data: { session } } = await this.supabase.auth.getSession();
+    if (!session) return [];
     const { data, error } = await this.supabase
       .from('buses')
       .select('*, ruta:rutas(nombre, origen, destino, color)')
