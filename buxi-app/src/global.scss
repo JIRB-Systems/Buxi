@@ -24,6 +24,17 @@
   font-display: swap;
 }
 
+// Oswald para los minutos grandes y los títulos de pantalla: la misma letra
+// condensada de la portada (buxci.com), así la web y la app son una sola marca.
+// Se usa poco y a propósito: en listas, botones o párrafos cansa.
+@font-face {
+  font-family: 'Oswald';
+  src: url('/assets/fonts/oswald-latin-var.woff2') format('woff2');
+  font-weight: 200 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 // JetBrains Mono para placas, horas y cifras (31 KB, también variable).
 @font-face {
   font-family: 'JetBrains Mono';

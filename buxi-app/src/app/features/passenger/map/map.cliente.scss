@@ -196,9 +196,10 @@
   align-items: baseline;
   gap: 3px;
   color: var(--bx-green-bright);
-  font: 700 12px/1 var(--bx-font);
+  font: 500 13px/1 var(--bx-font-display);
+  text-transform: uppercase;
 
-  b { font-size: 26px; font-weight: 700; line-height: 1; }
+  b { font-family: var(--bx-font-display); font-size: 30px; font-weight: 500; line-height: 1; }
 }
 
 .cerca-hacia {
@@ -449,8 +450,8 @@
   align-items: baseline;
   gap: 3px;
 
-  strong { font-size: 24px; font-weight: 700; line-height: 1; letter-spacing: -0.03em; }
-  span { font: 700 12px/1 var(--bx-font); color: var(--bx-text-2); }
+  strong { font-family: var(--bx-font-display); font-size: 28px; font-weight: 500; line-height: 1; }
+  span { font: 500 13px/1 var(--bx-font-display); text-transform: uppercase; color: var(--bx-text-2); }
 }
 
 .vj-nota {

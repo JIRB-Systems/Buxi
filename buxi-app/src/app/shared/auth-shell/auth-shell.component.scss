@@ -152,11 +152,11 @@
 
   h1 {
     margin: 0 0 28px;
-    font-size: clamp(36px, 3.4vw, 52px);
-    font-weight: 800;
-    line-height: 1.06;
-    letter-spacing: -0.025em;
-    word-spacing: 0.06em;
+    font-family: var(--bx-font-display);
+    font-size: clamp(42px, 4vw, 62px);
+    font-weight: 600;
+    line-height: 1.04;
+    text-transform: uppercase;
     color: var(--bx-text);
 
     em { font-style: normal; color: var(--bx-green-bright); }

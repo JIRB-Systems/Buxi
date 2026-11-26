@@ -13,13 +13,15 @@
 .auth-head {
   margin-bottom: 28px;
 
+  // Títulos de pantalla en la letra de la portada: quien llega desde
+  // buxci.com sigue en la misma marca.
   h1 {
     margin: 0;
-    font-size: 28px;
-    font-weight: 800;
-    line-height: 1.15;
-    letter-spacing: -0.02em;
-    word-spacing: 0.06em;
+    font-family: var(--bx-font-display);
+    font-size: 34px;
+    font-weight: 600;
+    line-height: 1.08;
+    text-transform: uppercase;
     color: var(--bx-text);
   }
 

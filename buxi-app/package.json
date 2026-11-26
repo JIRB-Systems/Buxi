@@ -11,7 +11,8 @@
     "test": "ng test",
     "lint": "ng lint",
     "iconos": "npx @capacitor/assets generate --android --assetPath resources --iconBackgroundColor \"#0a1628\" --iconBackgroundColorDark \"#0a1628\" --splashBackgroundColor \"#0a1628\" --splashBackgroundColorDark \"#0a1628\"",
-    "e2e": "node e2e/smoke.js"
+    "e2e": "node e2e/smoke.js",
+    "portada:3d": "esbuild landing/js/fuente/ruta3d.js --bundle --minify --format=esm --target=es2020 --legal-comments=eof --outfile=landing/js/ruta3d.min.js"
   },
   "private": true,
   "dependencies": {
@@ -35,6 +36,7 @@
     "@capacitor/status-bar": "8.0.2",
     "@ionic/angular": "^8.0.0",
     "@supabase/supabase-js": "^2.108.2",
+    "@vercel/functions": "3.11.1",
     "html5-qrcode": "^2.3.8",
     "ionicons": "^7.0.0",
     "jspdf": "^4.2.1",
@@ -42,6 +44,7 @@
     "pmtiles": "^4.5.0",
     "qrcode": "^1.5.4",
     "rxjs": "~7.8.0",
+    "three": "0.187.0",
     "tslib": "^2.3.0",
     "zone.js": "~0.15.0"
   },

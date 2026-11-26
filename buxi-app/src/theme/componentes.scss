@@ -387,7 +387,7 @@ ion-button.button-large {
   background: linear-gradient(#18263d 0 50%, #132036 50% 100%);
   box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.5), 0 1px 0 rgba(255, 255, 255, 0.05);
   color: var(--bx-green-bright);
-  font: 700 34px/1 var(--bx-font-mono);
+  font: 500 36px/1 var(--bx-font-display);
 
   &::after {
     content: '';
@@ -406,7 +406,8 @@ ion-button.button-large {
 .bx-pizarra__unidad {
   padding: 0 0 4px 4px;
   color: var(--bx-green-bright);
-  font: 800 13px/1 var(--bx-font);
+  font: 500 16px/1 var(--bx-font-display);
+  text-transform: uppercase;
 }
 
 // Sin dato: la misma forma, apagada, para que la hoja no cambie de alto.

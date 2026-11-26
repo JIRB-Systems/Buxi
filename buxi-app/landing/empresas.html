@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="es-CR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Buxci para empresas · Gestión de flotas de autobús en Costa Rica</title>
+  <meta name="description" content="Software para empresas de autobús de Costa Rica: seguimiento GPS desde el teléfono del chofer, panel de flota, horarios, informes de puntualidad y avisos a tus pasajeros. Sin comprar equipos." />
+  <link rel="canonical" href="https://buxci.com/empresas" />
+  <meta name="theme-color" content="#0a1628" />
+  <meta name="robots" content="index, follow" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Buxci" />
+  <meta property="og:locale" content="es_CR" />
+  <meta property="og:url" content="https://buxci.com/empresas" />
+  <meta property="og:title" content="Buxci para empresas · Toda tu flota. Un solo lugar." />
+  <meta property="og:description" content="El teléfono del chofer hace de GPS y vos ves tu flota desde un panel. Sin comprar equipos." />
+  <meta property="og:image" content="https://buxci.com/assets/og/buxci.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Buxci para empresas · Toda tu flota. Un solo lugar." />
+  <meta name="twitter:description" content="Seguimiento GPS, panel de flota, horarios e informes para empresas de autobús de Costa Rica." />
+  <meta name="twitter:image" content="https://buxci.com/assets/og/buxci.jpg" />
+
+  <link rel="icon" type="image/png" href="/assets/icon/buxci-favicon.png" />
+  <link rel="apple-touch-icon" href="/assets/icon/buxci-icon-180.png" />
+  <link rel="preload" href="/assets/fonts/oswald-latin-var.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/manrope-latin-var.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/portada/css/sitio.css" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Buxci para empresas",
+    "url": "https://buxci.com/empresas",
+    "applicationCategory": "BusinessApplication",
+    "operatingSystem": "Web",
+    "inLanguage": "es-CR",
+    "areaServed": { "@type": "Country", "name": "Costa Rica" },
+    "publisher": { "@type": "Organization", "name": "Buxci", "url": "https://buxci.com/", "email": "hola@buxci.com" }
+  }
+  </script>
+  <script src="/portada/js/sitio.js" defer></script>
+  <script src="/portada/js/pista.js" defer></script>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="i-flecha" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+      <symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
+      <symbol id="i-buscar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+      <symbol id="i-campana" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+      <symbol id="i-compartir" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4"/><path d="m15.4 6.5-6.8 4"/></symbol>
+      <symbol id="i-personas" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+      <symbol id="i-estrella" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></symbol>
+      <symbol id="i-instalar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 7v7"/><path d="m9 11 3 3 3-3"/></symbol>
+      <symbol id="i-pie" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4" r="2"/><path d="m9 20 2-6 3 3v4"/><path d="m7 11 3-3 4 1 3 3"/><path d="M11 14 10 8"/></symbol>
+      <symbol id="i-bus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></symbol>
+      <symbol id="i-bandera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.33 2q2 0 3.07-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.53"/></symbol>
+      <symbol id="i-mapa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.1 4.6a2 2 0 0 0-1.8 0L8.5 6.5a2 2 0 0 1-1.8 0L3.4 4.9A1 1 0 0 0 2 5.8v12.4a1 1 0 0 0 .6.9l4.1 2a2 2 0 0 0 1.8 0l3.8-1.9a2 2 0 0 1 1.8 0l3.8 1.9a2 2 0 0 0 1.8 0l3.3-1.6a1 1 0 0 0 .6-.9V5.8a1 1 0 0 0-1.4-.9l-3.3 1.6a2 2 0 0 1-1.8 0z"/><path d="M15 5.8v15"/><path d="M9 3.2v15"/></symbol>
+      <symbol id="i-alerta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.7 18-8-14a2 2 0 0 0-3.5 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+      <symbol id="i-grafico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></symbol>
+      <symbol id="i-megafono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></symbol>
+      <symbol id="i-ruta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></symbol>
+      <symbol id="i-pausa" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5Z"/></symbol>
+      <symbol id="i-reiniciar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+    </defs>
+  </svg>
+
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+
+  <header class="cabecera cabecera--marino" id="cabecera">
+    <div class="contenedor cabecera__fila">
+      <a class="marca" href="/" aria-label="Buxci, inicio">
+        <img src="/assets/brand/buxci-logo.svg" alt="Buxci" width="116" height="34" />
+        <span class="marca__sub">Empresas</span>
+      </a>
+      <button class="menu-boton" type="button" aria-expanded="false" aria-controls="nav" aria-label="Abrir el menú"><span></span></button>
+      <nav class="nav" id="nav" aria-label="Principal" hidden>
+        <a href="#panel">El panel</a>
+        <a href="#choferes">Choferes</a>
+        <a href="#pasajeros">Pasajeros</a>
+        <a href="#empezar">Cómo empezar</a>
+        <a href="#preguntas">Preguntas</a>
+        <a class="boton boton--pri" href="https://app.buxci.com/auth/empresa-request">Solicitar acceso</a>
+      </nav>
+      <div class="cabecera__acciones">
+        <a class="boton boton--sec boton--chico" href="https://app.buxci.com/auth/login">Entrar</a>
+        <a class="boton boton--pri boton--chico" href="https://app.buxci.com/auth/empresa-request">Solicitar acceso</a>
+      </div>
+    </div>
+    <div class="recorrido" aria-hidden="true"><i class="recorrido__linea"></i></div>
+  </header>
+
+  <main id="contenido">
+    <!-- ======================================================== HERO -->
+    <section class="hero hero--marino en-marino" aria-labelledby="titulo">
+      <div class="contenedor">
+        <div class="hero__texto" style="max-width:52rem">
+          <h1 id="titulo">Toda tu flota en un solo lugar.</h1>
+          <p class="lead">El teléfono del chofer hace de GPS: vos ves cada unidad desde un panel y tus pasajeros ven llegar el bus. Sin comprar equipos y con 30 días de prueba.</p>
+          <div class="hero__acciones">
+            <a class="boton boton--pri boton--grande" href="https://app.buxci.com/auth/empresa-request">Solicitar acceso empresarial <svg aria-hidden="true"><use href="#i-flecha"/></svg></a>
+            <a class="corchete-enlace" href="#panel"><span aria-hidden="true">[ </span>Ver el panel<span aria-hidden="true"> ↓ ]</span></a>
+          </div>
+        </div>
+        <figure class="hero__panel">
+          <div class="ventana">
+            <div class="ventana__barra" aria-hidden="true"><i></i><i></i><i></i><span>app.buxci.com · Resumen</span></div>
+            <picture>
+              <source media="(max-width: 47.99rem)" srcset="/portada/img/panel-resumen-movil-900.webp" width="900" height="344" />
+              <img src="/portada/img/panel-resumen-1440.webp" srcset="/portada/img/panel-resumen-800.webp 800w, /portada/img/panel-resumen-1440.webp 1440w" sizes="(max-width: 80rem) 94vw, 1200px" width="1440" height="900" fetchpriority="high"
+                 alt="Resumen del panel de empresa: 2 de 4 buses en movimiento, 2 viajes en curso, 83 % de salidas a tiempo, un aviso de un bus sin señal y los viajes de los últimos 7 días comparados con la semana anterior." />
+            </picture>
+          </div>
+          <figcaption class="captura-pie">Captura real del panel de empresa, con datos de muestra.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ======================================================= PANEL -->
+    <section class="seccion" id="panel" aria-labelledby="t-panel">
+      <div class="contenedor">
+        <div class="seccion__cabeza seccion__cabeza--partida">
+          <div>
+            <h2 id="t-panel">Lo que necesita atención, arriba de todo.</h2>
+          </div>
+          <p class="lead">Desde la oficina ves cada bus en el mapa y cómo viene el servicio, sin llamar a nadie.</p>
+        </div>
+
+        <div class="bloque">
+          <div>
+            <h3>Seguimiento en vivo</h3>
+            <ul class="lista">
+              <li><svg aria-hidden="true"><use href="#i-mapa"/></svg><div><strong>Cada unidad en el mapa</strong><span>En movimiento, detenida, sin conexión, en taller o disponible, con filtros por ruta y chofer.</span></div></li>
+              <li><svg aria-hidden="true"><use href="#i-alerta"/></svg><div><strong>Alertas que importan</strong><span>Emergencias del botón de pánico, buses que dejaron de transmitir, rutas sin bus y saltos de GPS imposibles.</span></div></li>
+              <li><svg aria-hidden="true"><use href="#i-ruta"/></svg><div><strong>El recorrido de cada bus</strong><span>Mirá por dónde anduvo una unidad en un día.</span></div></li>
+            </ul>
+          </div>
+          <figure style="margin:0">
+            <div class="ventana">
+              <div class="ventana__barra" aria-hidden="true"><i></i><i></i><i></i><span>Seguimiento en vivo</span></div>
+              <img src="/portada/img/panel-flota-contenido-1192.webp" srcset="/portada/img/panel-flota-contenido-700.webp 700w, /portada/img/panel-flota-contenido-1192.webp 1192w" sizes="(max-width: 64rem) 92vw, 600px" width="1192" height="900" loading="lazy"
+                   alt="Seguimiento en vivo: lista de seis unidades con su estado y un mapa de Guanacaste con los buses y un aviso de un bus sin conexión." />
+            </div>
+            <figcaption class="captura-pie" style="color:var(--tinta-2)">Datos de muestra.</figcaption>
+          </figure>
+        </div>
+
+        <div class="bloque bloque--inv">
+          <div>
+            <h3>Informes para decidir</h3>
+            <ul class="lista">
+              <li><svg aria-hidden="true"><use href="#i-grafico"/></svg><div><strong>Viajes, horas y kilómetros</strong><span>Por día, por ruta y por chofer, en 7, 30 o 90 días, comparados con el período anterior.</span></div></li>
+              <li><svg aria-hidden="true"><use href="#i-bus"/></svg><div><strong>Salidas a tiempo</strong><span>Cada viaje contra tu horario. Para medirlo, cargás las salidas de cada ruta.</span></div></li>
+              <li><svg aria-hidden="true"><use href="#i-compartir"/></svg><div><strong>En PDF y en Google Maps</strong><span>Reportes en PDF y un enlace GTFS con tus rutas, paradas y horarios, listo para mandar a Google Maps y otras apps.</span></div></li>
+            </ul>
+          </div>
+          <figure style="margin:0">
+            <div class="ventana">
+              <div class="ventana__barra" aria-hidden="true"><i></i><i></i><i></i><span>Informes</span></div>
+              <img src="/portada/img/panel-informes-contenido-1192.webp" srcset="/portada/img/panel-informes-contenido-700.webp 700w, /portada/img/panel-informes-contenido-1192.webp 1192w" sizes="(max-width: 64rem) 92vw, 600px" width="1192" height="900" loading="lazy"
+                   alt="Informes de los últimos 30 días: viajes realizados y cancelados, horas, kilómetros, salidas a tiempo, un gráfico de viajes por día y tablas por ruta y por chofer." />
+            </div>
+            <figcaption class="captura-pie" style="color:var(--tinta-2)">Datos de muestra.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== CHOFERES -->
+    <section class="seccion seccion--gris" id="choferes" aria-labelledby="t-choferes">
+      <div class="contenedor bloque">
+        <div>
+          <h2 id="t-choferes">El teléfono del chofer es el GPS.</h2>
+          <p class="lead" style="margin-top:var(--e-3)">El chofer abre Buxci y toca «Iniciar». Desde ahí, la posición del bus sale cada pocos segundos, sin cables ni instalación.</p>
+          <ul class="lista">
+            <li><svg aria-hidden="true"><use href="#i-alerta"/></svg><div><strong>Botón de pánico</strong><span>Se mantiene presionado y la emergencia te llega al panel con la ubicación.</span></div></li>
+            <li><svg aria-hidden="true"><use href="#i-bus"/></svg><div><strong>Revisión antes de salir</strong><span>Frenos, luces, espejos y combustible, antes de iniciar la ruta.</span></div></li>
+            <li><svg aria-hidden="true"><use href="#i-pin"/></svg><div><strong>En ruta</strong><span>Próxima parada, alerta de velocidad y aviso si se sale del recorrido.</span></div></li>
+            <li><svg aria-hidden="true"><use href="#i-megafono"/></svg><div><strong>Boletos y mensajes</strong><span>Escanea boletos con la cámara y recibe los mensajes de la empresa.</span></div></li>
+          </ul>
+        </div>
+        <figure class="ficha-chofer" aria-label="Esquema de la pantalla del chofer durante un viaje">
+          <div class="ficha-chofer__fila">
+            <span class="placa"><small>COSTA RICA</small>GBR 1021</span>
+            <span class="en-vivo"><i></i>transmitiendo</span>
+          </div>
+          <div class="ficha-chofer__fila"><div><span>Próxima parada</span><br /><strong>Terminal La Cruz · 1,2 km</strong></div></div>
+          <div class="ficha-chofer__fila"><div><span>Velocidad</span><br /><strong class="mono">52 km/h</strong></div><span class="pastilla">Liberia · La Cruz</span></div>
+          <div class="sos" aria-hidden="true">SOS · mantené presionado</div>
+          <figcaption class="nota">Esquema de la pantalla del chofer, con datos de muestra.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ==================================================== PASAJEROS -->
+    <section class="seccion" id="pasajeros" aria-labelledby="t-pasajeros">
+      <div class="contenedor bloque bloque--inv">
+        <div>
+          <h2 id="t-pasajeros">Tus pasajeros, sin llamar a la terminal.</h2>
+          <p class="lead" style="margin-top:var(--e-3)">Abren Buxci y ven qué bus pasa cerca, cuánto falta y cuánto cuesta. Sin registrarse y sin descargar nada.</p>
+          <ul class="lista">
+            <li><svg aria-hidden="true"><use href="#i-campana"/></svg><div><strong>Avisos directos</strong><span>Atrasos, desvíos y cancelaciones, al teléfono de quienes siguen a tu empresa.</span></div></li>
+            <li><svg aria-hidden="true"><use href="#i-bus"/></svg><div><strong>Llegada en vivo o según tu horario</strong><span>Si no hay un bus en camino, ven la próxima salida que cargaste.</span></div></li>
+            <li><svg aria-hidden="true"><use href="#i-estrella"/></svg><div><strong>Lo que opinan</strong><span>Calificaciones y reportes de bus lleno, para que sepás cómo viene el servicio.</span></div></li>
+          </ul>
+        </div>
+        <figure style="margin:0;display:grid;justify-items:center">
+          <div class="telefono telefono--chico">
+            <img src="/portada/img/app-bus-780.webp" srcset="/portada/img/app-bus-420.webp 420w, /portada/img/app-bus-780.webp 780w" sizes="248px" width="390" height="844" loading="lazy"
+                 alt="La app del pasajero siguiendo el bus GBR 1021 de la ruta Liberia – La Cruz: en ruta, llega a tu parada en 19 minutos." />
+          </div>
+          <figcaption class="pie-captura">Captura real de la app. La posición del bus es de muestra.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ======================================================= TARIFA -->
+    <section class="seccion seccion--gris" id="tarifas" aria-labelledby="t-tarifa">
+      <div class="contenedor tarifa">
+        <div>
+          <h2 id="t-tarifa">Tu ruta, con su tarifa oficial.</h2>
+          <p class="lead" style="margin-top:var(--e-3)">Buxci toma las tarifas vigentes de ARESEP, con la de adulto mayor, y las actualiza solas cada semana. Probá con el número o el nombre de tu ruta.</p>
+        </div>
+        <div class="buscador" data-tarifas>
+          <label for="q-tarifa">Número o nombre de la ruta</label>
+          <div class="buscador__campo">
+            <svg aria-hidden="true"><use href="#i-buscar"/></svg>
+            <input id="q-tarifa" type="search" inputmode="search" autocomplete="off" placeholder="Ej. 521, Liberia, Cartago" aria-describedby="ayuda-tarifa" />
+          </div>
+          <p class="buscador__ayuda" id="ayuda-tarifa">Fuente: ARESEP. Mostramos hasta 6 tramos.</p>
+          <p class="tarifas__estado" data-estado-tarifa role="status" aria-live="polite"></p>
+          <ul class="tarifas" data-lista-tarifa></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================ CÓMO EMPEZAR -->
+    <section class="seccion" id="empezar" aria-labelledby="t-empezar">
+      <div class="contenedor">
+        <div class="seccion__cabeza">
+          <h2 id="t-empezar">De la solicitud a tu primer viaje.</h2>
+        </div>
+        <ol class="empezar">
+          <li><b>01</b><strong>Solicitá acceso</strong><p>Llenás un formulario con los datos de tu empresa de transporte.</p></li>
+          <li><b>02</b><strong>Revisamos y aprobamos</strong><p>El equipo de Buxci verifica la solicitud y activa tu cuenta.</p></li>
+          <li><b>03</b><strong>30 días de prueba</strong><p>Arrancás con el plan Básico: hasta 10 buses y 5 rutas.</p></li>
+          <li><b>04</b><strong>Cargá tu operación</strong><p>Rutas, paradas, horarios, buses y las cuentas de tus choferes.</p></li>
+        </ol>
+
+        <div class="plan en-marino" style="margin-top:var(--seccion)">
+          <div>
+            <h2 style="font-size:clamp(1.75rem,1.3rem + 1.8vw,2.75rem)">Una solución adaptada a tu operación.</h2>
+            <p class="lead" style="margin-top:var(--e-3)">El precio depende del tamaño de tu flota. Probá Buxci con tus propios buses y, antes de que termine la prueba, te contamos las opciones.</p>
+            <div class="acciones">
+              <a class="boton boton--pri boton--grande" href="https://app.buxci.com/auth/empresa-request">Solicitar acceso empresarial <svg aria-hidden="true"><use href="#i-flecha"/></svg></a>
+              <a class="boton boton--sec boton--grande" href="mailto:hola@buxci.com?subject=Planes%20de%20Buxci%20para%20empresas">Pedir información</a>
+            </div>
+          </div>
+          <div class="plan__grilla">
+            <div class="plan__dato"><b>1 panel</b><span>para la flota, los choferes, las rutas y los horarios</span></div>
+            <div class="plan__dato"><b>Sin equipos</b><span>el GPS es el teléfono del chofer</span></div>
+            <div class="plan__dato"><b>PDF y GTFS</b><span>informes y un enlace con tus rutas para Google Maps</span></div>
+            <div class="plan__dato"><b>Por flota</b><span>el plan crece con la cantidad de buses</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================================================== PREGUNTAS -->
+    <section class="seccion seccion--gris" id="preguntas" aria-labelledby="t-faq">
+      <div class="contenedor faq">
+        <div class="faq__lado">
+          <h2 id="t-faq">Antes de empezar.</h2>
+          <div class="contacto">
+            <strong>¿Querés hablar con alguien?</strong>
+            <a href="mailto:hola@buxci.com">hola@buxci.com</a>
+            <p>Contanos cuántos buses y rutas tiene tu empresa y te respondemos.</p>
+          </div>
+        </div>
+        <div class="acordeon">
+          <details>
+            <summary>¿Tengo que comprar equipos GPS?</summary>
+            <div class="acordeon__resp"><p>No. La ubicación sale del teléfono del chofer mientras el viaje está iniciado en Buxci. No hay que instalar nada en el bus.</p></div>
+          </details>
+          <details>
+            <summary>¿Qué necesita el chofer?</summary>
+            <div class="acordeon__resp"><p>Un teléfono con GPS y datos móviles, y la cuenta que le creás desde el panel. Antes de salir hace la revisión de la unidad y toca «Iniciar».</p></div>
+          </details>
+          <details>
+            <summary>¿Cuánto cuesta?</summary>
+            <div class="acordeon__resp"><p>Depende de cuántos buses tenga tu flota. Empezás con 30 días de prueba del plan Básico, y te contamos las opciones antes de que termine. Para una cotización, escribinos a <a href="mailto:hola@buxci.com">hola@buxci.com</a>.</p></div>
+          </details>
+          <details>
+            <summary>¿Quién ve los datos de mi empresa?</summary>
+            <div class="acordeon__resp"><p>Tu equipo ve solo lo de tu empresa; ninguna otra empresa puede ver tus buses, choferes ni informes. El equipo de Buxci tiene acceso para dar soporte y cuidar el servicio. Los pasajeros solo ven la posición de los buses que están en viaje.</p></div>
+          </details>
+          <details>
+            <summary>¿Qué pasa si un bus se queda sin señal?</summary>
+            <div class="acordeon__resp"><p>El panel lo marca como «sin conexión» y te muestra su última posición y hace cuánto la mandó, para que sepás a quién llamar.</p></div>
+          </details>
+          <details>
+            <summary>¿Puedo medir si los buses salen a tiempo?</summary>
+            <div class="acordeon__resp"><p>Sí. Cargás las salidas de cada ruta en «Horarios» y Buxci compara cada viaje con la salida programada más cercana.</p></div>
+          </details>
+          <details>
+            <summary>¿Cómo empiezo?</summary>
+            <div class="acordeon__resp"><p>Con la <a href="https://app.buxci.com/auth/empresa-request">solicitud de acceso empresarial</a>. Si ya tenés cuenta, <a href="https://app.buxci.com/auth/login">entrá al panel</a>.</p></div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= FINAL -->
+    <section class="seccion en-marino final" aria-labelledby="t-final">
+      <div class="contenedor final__caja">
+        <h2 id="t-final">Tu flota, en el mapa de tus pasajeros.</h2>
+        <p class="lead">Probá Buxci con tus propios buses durante 30 días.</p>
+        <div class="acciones">
+          <a class="boton boton--pri boton--grande" href="https://app.buxci.com/auth/empresa-request">Solicitar acceso empresarial <svg aria-hidden="true"><use href="#i-flecha"/></svg></a>
+          <a class="boton boton--sec boton--grande" href="/">Ver Buxci para pasajeros</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pie">
+    <div class="pie__panel">
+    <canvas class="curvas curvas--pie" data-curvas aria-hidden="true"></canvas>
+    <div class="contenedor">
+      <div class="pie__grilla">
+        <div class="pie__marca">
+          <img src="/assets/brand/buxci-logo.svg" alt="Buxci" width="120" height="36" loading="lazy" />
+          <p>Buses en tiempo real, horarios y tarifas oficiales de Costa Rica. Un producto de JIRB, hecho en Costa Rica.</p>
+        </div>
+        <nav aria-labelledby="p-producto">
+          <h2 id="p-producto">Producto</h2>
+          <ul>
+            <li><a href="https://app.buxci.com/passenger/map">Abrir la app</a></li>
+            <li><a href="/#pasajeros">Pasajeros</a></li>
+            <li><a href="/#como-funciona">Cómo funciona</a></li>
+            <li><a href="/#cobertura">Cobertura</a></li>
+          </ul>
+        </nav>
+        <nav aria-labelledby="p-empresas">
+          <h2 id="p-empresas">Empresas</h2>
+          <ul>
+            <li><a href="/empresas">Buxci para empresas</a></li>
+            <li><a href="https://app.buxci.com/auth/empresa-request">Solicitar acceso</a></li>
+            <li><a href="https://app.buxci.com/auth/login">Entrar al panel</a></li>
+          </ul>
+        </nav>
+        <nav aria-labelledby="p-compania">
+          <h2 id="p-compania">Compañía</h2>
+          <ul>
+            <li><a href="mailto:hola@buxci.com">Contacto</a></li>
+            <li><a href="#preguntas">Preguntas frecuentes</a></li>
+          </ul>
+        </nav>
+        <nav aria-labelledby="p-legal">
+          <h2 id="p-legal">Legal</h2>
+          <ul>
+            <li><a href="/legal/privacy">Privacidad</a></li>
+            <li><a href="/legal/terms">Términos y condiciones</a></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="pie__base">
+        <p>© <span data-anio>2026</span> Buxci · JIRB. Costa Rica.</p>
+        <p class="credito">Tarifas: ARESEP. Las capturas del panel y de la app usan datos de muestra.</p>
+      </div>
+    </div>
+    </div>
+  </footer>
+</body>
+</html>
