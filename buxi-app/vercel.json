@@ -80,5 +80,18 @@
         }
       ]
     }
+  ],
+  "redirects": [
+    {
+      "source": "/:ruta(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "buxi.vercel.app"
+        }
+      ],
+      "destination": "https://app.buxci.com/:ruta",
+      "permanent": true
+    }
   ]
 }
