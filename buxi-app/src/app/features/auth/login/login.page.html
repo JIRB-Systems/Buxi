@@ -52,7 +52,7 @@
 
         <!-- El error queda junto al botón hasta que se corrige: un cartel arriba
              que se va solo tapaba el logo y no daba tiempo a leerlo. -->
-        <app-captcha (token)="captchaToken = $event"></app-captcha>
+        <app-captcha accion="login" (token)="captchaToken = $event"></app-captcha>
 
         <div class="auth-aviso auth-aviso--error" role="alert" *ngIf="errorLogin">
           <span>{{ errorLogin }}</span>

@@ -1,4 +1,4 @@
-import { Component, ElementRef, EventEmitter, NgZone, OnDestroy, AfterViewInit, Output, ViewChild } from '@angular/core';
+import { Component, ElementRef, EventEmitter, Input, NgZone, OnDestroy, AfterViewInit, Output, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { environment } from '../../../environments/environment';
 
@@ -42,10 +42,19 @@ const TURNSTILE_SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?
 export class CaptchaComponent implements AfterViewInit, OnDestroy {
   /** El token vigente, o `null` mientras no hay (o si venció). */
   @Output() token = new EventEmitter<string | null>();
+  /** Qué formulario es (login, registro…): Turnstile lo devuelve al verificar,
+      así un token de un formulario no sirve en otro. 1 a 32 letras, números,
+      guiones o guiones bajos. */
+  @Input() accion = 'acceso';
   @ViewChild('caja') caja?: ElementRef<HTMLElement>;
 
   readonly activo = !!environment.turnstileSiteKey;
   error = false;
+
+  /** Si el widget no pudo cargar (red, bloqueador, dominio no habilitado), la
+      pantalla no se traba esperando un token que nunca va a llegar: se manda
+      igual y el servidor decide. Con el captcha apagado en Supabase, entra. */
+  get fallo(): boolean { return this.error; }
   private id: string | null = null;
 
   constructor(private zone: NgZone) {}
@@ -83,6 +92,7 @@ export class CaptchaComponent implements AfterViewInit, OnDestroy {
     if (!el || !window.turnstile || this.id) return;
     this.id = window.turnstile.render(el, {
       sitekey: environment.turnstileSiteKey,
+      action: this.accion,
       theme: 'dark',
       language: 'es',
       // Los callbacks llegan desde fuera de Angular.

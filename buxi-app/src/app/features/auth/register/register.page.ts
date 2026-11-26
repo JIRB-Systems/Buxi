@@ -97,8 +97,8 @@ export class RegisterPage implements OnDestroy {
       return;
     }
 
-    if (this.conCaptcha && !this.captchaToken) {
-      await this.aviso('Esperá un segundo a que termine la verificación de seguridad.', 'warning');
+    if (this.conCaptcha && !this.captchaToken && !this.captcha?.fallo) {
+      await this.aviso('Falta la verificación de seguridad: si aparece la casilla de Cloudflare, marcala y probá de nuevo.', 'warning');
       return;
     }
 

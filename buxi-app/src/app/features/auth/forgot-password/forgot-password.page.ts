@@ -37,7 +37,7 @@ export class ForgotPasswordPage {
       return;
     }
 
-    if (this.conCaptcha && !this.captchaToken) return;
+    if (this.conCaptcha && !this.captchaToken && !this.captcha?.fallo) return;
 
     const loading = await this.loadingCtrl.create({ message: 'Enviando enlace...' });
     await loading.present();

@@ -9,5 +9,8 @@ export const environment = {
   // Clave pública (sitekey) de Cloudflare Turnstile para el formulario de
   // solicitud de empresa. Vacía: el captcha no se muestra y el servidor sigue
   // protegido por la trampa, el tiempo mínimo y el límite por IP.
-  turnstileSiteKey: '',
+  // Clave PÚBLICA del widget de Turnstile (va en el navegador). La secreta
+  // vive solo en Supabase Auth y en el secreto TURNSTILE_SECRET de la
+  // función solicitud-empresa: nunca en el código.
+  turnstileSiteKey: '0x4AAAAAAGU29MXcyTAeSS3D',
 };

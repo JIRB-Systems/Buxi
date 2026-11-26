@@ -59,8 +59,8 @@ export class LoginPage {
     }
 
     if (this.entrando) return;
-    if (this.conCaptcha && !this.captchaToken) {
-      this.errorLogin = 'Esperá un segundo a que termine la verificación de seguridad.';
+    if (this.conCaptcha && !this.captchaToken && !this.captcha?.fallo) {
+      this.errorLogin = 'Falta la verificación de seguridad: si aparece la casilla de Cloudflare, marcala y probá de nuevo.';
       return;
     }
     this.entrando = true;

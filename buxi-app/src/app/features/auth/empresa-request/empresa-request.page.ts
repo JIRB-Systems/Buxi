@@ -100,6 +100,7 @@ export class EmpresaRequestPage implements AfterViewInit, OnDestroy {
     if (!el || !window.turnstile || this.captchaId) return;
     this.captchaId = window.turnstile.render(el, {
       sitekey: environment.turnstileSiteKey,
+      action: 'empresa',
       theme: 'dark',
       language: 'es',
       // Los callbacks llegan desde fuera de Angular.
@@ -116,7 +117,9 @@ export class EmpresaRequestPage implements AfterViewInit, OnDestroy {
   }
 
   get puedeEnviar(): boolean {
-    return !this.enviando && (!this.usaCaptcha || !!this.captchaToken);
+    // Si el widget no pudo cargar, no se traba el botón: decide la función
+    // solicitud-empresa (con TURNSTILE_SECRET configurado, sin token rechaza).
+    return !this.enviando && (!this.usaCaptcha || !!this.captchaToken || this.captchaError);
   }
 
   // ---- Logo ----
