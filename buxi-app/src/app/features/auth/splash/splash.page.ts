@@ -1,5 +1,6 @@
 import { AfterViewInit, Component, ElementRef, OnDestroy, QueryList, ViewChild, ViewChildren } from '@angular/core';
 import { Router } from '@angular/router';
+import { Capacitor } from '@capacitor/core';
 import { SupabaseService } from '../../../core/services/supabase.service';
 import { FeaturesService } from '../../../core/services/features.service';
 import { logError } from '../../../core/utils/log';
@@ -7,6 +8,10 @@ import { Anuncio } from '../../../core/models/features.model';
 
 // Duracion total de la intro; la navegacion espera a que termine.
 const INTRO_MS = 2800;
+// En la web la intro corre 2,4 veces más rápido (~0,9 s): se ve en cada
+// visita a app.buxci.com y casi 3 s de espera eran demasiado. En la app
+// instalada queda como estaba: ahí es la pantalla de arranque del sistema.
+const RAPIDEZ_WEB = 2.4;
 // Tiempo minimo antes de poder saltar el anuncio de apertura, y limite
 // maximo por si el usuario no toca nada — nunca deja atrapada la app en
 // un anuncio.
@@ -44,10 +49,17 @@ export class SplashPage implements AfterViewInit, OnDestroy {
 
   ngAfterViewInit() {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!reduce) this.playIntro();
+    const nativa = Capacitor.isNativePlatform();
+    const rapidez = nativa ? 1 : RAPIDEZ_WEB;
+    if (!reduce) this.playIntro(rapidez);
+
+    // La sesión se averigua mientras corre la intro, no después: así, al
+    // terminar la animación, ya se sabe a dónde ir.
+    const sesion = this.supabase.getSessionAsync();
+    const espera = reduce ? (nativa ? 1200 : 300) : INTRO_MS / rapidez;
 
     setTimeout(async () => {
-      const session = await this.supabase.getSessionAsync();
+      const session = await sesion;
       let isPasajero = false;
 
       if (session) {
@@ -81,7 +93,7 @@ export class SplashPage implements AfterViewInit, OnDestroy {
         } catch {}
       }
       this.router.navigate(this.pendingTarget, { replaceUrl: true });
-    }, reduce ? 1200 : INTRO_MS);
+    }, espera);
   }
 
   private showSponsor(ad: Anuncio) {
@@ -114,7 +126,7 @@ export class SplashPage implements AfterViewInit, OnDestroy {
   // Las tres franjas del asta entran desde la izquierda, una tras otra, como
   // líneas de velocidad; la panza cierra la B; el nombre sube letra por letra.
   // Timeline única con rAF para que las cuatro fases compartan un solo reloj.
-  private playIntro() {
+  private playIntro(rapidez = 1) {
     const franjas = this.franjaRefs.map(r => r.nativeElement);
     const panza = this.panzaRef.nativeElement;
     const halo = this.haloRef.nativeElement;
@@ -134,7 +146,7 @@ export class SplashPage implements AfterViewInit, OnDestroy {
 
     const t0 = performance.now();
     const frame = (now: number) => {
-      const t = now - t0;
+      const t = (now - t0) * rapidez;
 
       franjas.forEach((el, i) => {
         const lineal = clamp01((t - (FR_START + i * FR_STAG)) / FR_DUR);

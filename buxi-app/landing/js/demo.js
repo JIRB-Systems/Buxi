@@ -177,6 +177,9 @@
     demo.classList.toggle('modo-scroll', porScroll);
     if (recorrido) recorrido.classList.toggle('modo-scroll', porScroll);
     if (porScroll) medirScroll();
+    // Repintar ya: si no, el panel queda con la velocidad del modo anterior
+    // (38 km/h con el bus quieto) hasta el primer movimiento.
+    if (totalKm) pintarPanel();
   }
 
   /* ---------------------------------------------------------- arranque */

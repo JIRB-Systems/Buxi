@@ -1,13 +1,15 @@
-<div class="shell">
+<div class="shell" [class.con-maqueta]="conMaqueta">
 
   <aside class="brand">
     <div class="bx-lockup bx-lockup--lg">
       <img class="bx-name" src="assets/brand/buxci-logo.svg" alt="Buxci" />
     </div>
 
-    <!-- Un mapa de rutas esquemático con un bus recorriéndolo: lo mismo que la
-         app muestra por dentro. SVG puro, no depende del mapa ni de la red.
-         Las paradas están sobre los vértices de cada línea, no al azar. -->
+    <!-- La ruta Liberia – La Cruz en maqueta 3D con el bus de Buxci: la misma
+         pieza que la portada (buxci.com). Se carga solo en escritorio. Si no hay
+         WebGL, queda el esquema de rutas en SVG de abajo. -->
+    <div class="maqueta" #maqueta aria-hidden="true"></div>
+
     <svg class="routes" viewBox="0 0 600 400" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
       <path class="rt rt-b" d="M330 -400 L330 260 L240 350 L-900 350" />
       <path class="rt rt-a" d="M-900 60 L120 60 L240 180 L420 180 L520 280 L1500 280" />
@@ -22,13 +24,16 @@
       <circle class="bus" r="8" />
     </svg>
 
+    <!-- En la computadora entran sobre todo empresas y JIRB; en el teléfono,
+         choferes y pasajeros. El mensaje es para todos. -->
     <div class="pitch">
-      <h1>Mirá dónde viene tu bus, <em>en vivo</em>.</h1>
-      <ul>
-        <li><ion-icon name="navigate" aria-hidden="true"></ion-icon>Buses moviéndose en el mapa en tiempo real</li>
-        <li><ion-icon name="time" aria-hidden="true"></ion-icon>Tiempo estimado de llegada a tu parada</li>
-        <li><ion-icon name="notifications" aria-hidden="true"></ion-icon>Avisos de atrasos, desvíos y cancelaciones</li>
-      </ul>
+      <h1>Cada bus, <em>en su ruta</em>.</h1>
+      <dl class="roles">
+        <div><dt>Pasajeros</dt><dd>ven cuándo llega su bus</dd></div>
+        <div><dt>Choferes</dt><dd>transmiten desde el teléfono</dd></div>
+        <div><dt>Empresas</dt><dd>siguen toda su flota</dd></div>
+      </dl>
+      <p class="pitch__nota" *ngIf="conMaqueta">Ruta Liberia – La Cruz. El bus es simulado.</p>
     </div>
   </aside>
 

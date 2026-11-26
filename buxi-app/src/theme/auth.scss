@@ -351,3 +351,65 @@ ion-button.auth-btn.auth-btn--ghost {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+// Maqueta 3D del panel de marca (la dibuja /portada/js/ruta3d.min.js, que mete
+// el lienzo y los nombres de las terminales desde afuera de Angular).
+.ruta3d { display: block; width: 100%; height: 100%; }
+.ruta3d__etiqueta {
+  position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none; white-space: nowrap;
+  padding: 6px 10px; border-left: 2px solid var(--bx-green-bright); background: rgba(11, 17, 27, 0.84);
+  color: var(--bx-text); font: 700 11px/1 var(--bx-font); letter-spacing: 0.04em; text-transform: uppercase;
+  transition: opacity 200ms ease;
+}
+
+// Error del último intento, junto al botón (no un cartel arriba que se va solo).
+.auth-aviso--error {
+  border-color: rgba(255, 90, 82, 0.45);
+  background: var(--bx-danger-soft);
+  margin: 4px 0 16px;
+}
+
+// El botón principal muestra que está entrando, sin tapar la pantalla.
+.auth-btn ion-spinner {
+  width: 18px;
+  height: 18px;
+  margin-right: 10px;
+  color: currentColor;
+}
+
+// Las otras salidas del login: dos renglones tranquilos con flecha, en vez de
+// dos textos sueltos y una tarjeta con ícono.
+.auth-otros {
+  display: grid;
+  margin-top: 28px;
+  border-top: 1px solid var(--bx-line);
+
+  a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: var(--bx-tap);
+    padding: 14px 2px;
+    border-bottom: 1px solid var(--bx-line);
+    text-decoration: none;
+    transition: padding var(--bx-t-fast) var(--bx-ease);
+
+    &:hover { padding-left: 6px; }
+    &:hover strong { color: var(--bx-green-bright); }
+  }
+
+  span { flex: 1; min-width: 0; display: grid; gap: 2px; }
+  strong { font-size: var(--bx-fs-body); font-weight: 700; color: var(--bx-text); transition: color var(--bx-t-fast) var(--bx-ease); }
+  small { font-size: var(--bx-fs-caption); color: var(--bx-text-3); }
+  ion-icon { flex: none; font-size: 18px; color: var(--bx-text-3); }
+}
+
+// La regla de la contraseña al crear la cuenta, a lo ancho y siempre visible.
+.auth-regla {
+  margin: -6px 0 18px;
+  font-size: var(--bx-fs-caption);
+  line-height: 1.45;
+  color: var(--bx-text-3);
+
+  &.mal { color: var(--bx-danger); }
+}

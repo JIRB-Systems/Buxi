@@ -50,9 +50,20 @@
           <a routerLink="/auth/forgot-password">¿Olvidaste tu contraseña?</a>
         </div>
 
+        <!-- El error queda junto al botón hasta que se corrige: un cartel arriba
+             que se va solo tapaba el logo y no daba tiempo a leerlo. -->
+        <app-captcha (token)="captchaToken = $event"></app-captcha>
+
+        <div class="auth-aviso auth-aviso--error" role="alert" *ngIf="errorLogin">
+          <span>{{ errorLogin }}</span>
+        </div>
+
         <!-- Siempre activo: si falta algo, al tocarlo se marcan los campos con
-             su error. Un botón apagado no le dice a nadie qué le falta. -->
-        <ion-button type="submit" class="auth-btn">Iniciar sesión</ion-button>
+             su error. Mientras entra, el mismo botón muestra que está cargando. -->
+        <ion-button type="submit" class="auth-btn" [disabled]="entrando" [attr.aria-busy]="entrando">
+          <ion-spinner *ngIf="entrando" name="crescent" aria-hidden="true"></ion-spinner>
+          {{ entrando ? 'Entrando…' : 'Iniciar sesión' }}
+        </ion-button>
       </form>
 
       <div class="auth-sep">o continuá con</div>
@@ -70,16 +81,19 @@
       </div>
 
       <p class="auth-alt">¿No tenés una cuenta?<a routerLink="/auth/register">Crear cuenta</a></p>
-      <p class="auth-alt">¿Solo querés ver dónde viene tu bus?<a routerLink="/passenger/map">Ver el mapa sin cuenta</a></p>
 
-      <a class="auth-empresa" routerLink="/empresas">
-        <ion-icon name="business" aria-hidden="true"></ion-icon>
-        <span>
-          <strong>¿Tenés una empresa de transporte?</strong>
-          <small>Mirá qué ofrece Buxci a tu flota</small>
-        </span>
-        <ion-icon name="chevron-forward" aria-hidden="true"></ion-icon>
-      </a>
+      <!-- Las otras dos salidas, juntas y en voz baja: el mapa no necesita
+           cuenta, y las empresas tienen su propia página. -->
+      <nav class="auth-otros" aria-label="Otras opciones">
+        <a routerLink="/passenger/map">
+          <span><strong>Ver el mapa sin cuenta</strong><small>Rutas, horarios y buses en vivo</small></span>
+          <ion-icon name="chevron-forward" aria-hidden="true"></ion-icon>
+        </a>
+        <a routerLink="/empresas">
+          <span><strong>Buxci para empresas</strong><small>Tu flota en un solo panel</small></span>
+          <ion-icon name="chevron-forward" aria-hidden="true"></ion-icon>
+        </a>
+      </nav>
 
       <p class="auth-version">Versión 1.0.0</p>
     </div>

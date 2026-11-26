@@ -1,8 +1,10 @@
-import { Component } from '@angular/core';
+import { Component, ViewChild } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { LoadingController, ToastController } from '@ionic/angular';
+import { ToastController } from '@ionic/angular';
 import { SupabaseService } from '../../../core/services/supabase.service';
+import { CaptchaComponent } from '../../../shared/captcha/captcha.component';
+import { environment } from '../../../../environments/environment';
 
 @Component({
   selector: 'app-login',
@@ -21,17 +23,29 @@ export class LoginPage {
   reenviando = false;
   reenviado = false;
 
+  // Mientras entra, el botón lo muestra (en vez de un cartel que tapa todo).
+  entrando = false;
+  // El error del último intento, junto al botón. Se borra al corregir.
+  errorLogin: string | null = null;
+
+  // Captcha de Turnstile (solo si hay clave configurada; ver shared/captcha).
+  @ViewChild(CaptchaComponent) captcha?: CaptchaComponent;
+  captchaToken: string | null = null;
+  private readonly conCaptcha = !!environment.turnstileSiteKey;
+
   constructor(
     private fb: FormBuilder,
     private supabase: SupabaseService,
     private router: Router,
-    private loadingCtrl: LoadingController,
     private toastCtrl: ToastController,
   ) {
     this.loginForm = this.fb.group({
       email: ['', [Validators.required, Validators.email]],
       password: ['', [Validators.required, Validators.minLength(6)]],
     });
+    // Al tocar el correo o la contraseña, el error del intento anterior ya no
+    // describe lo que hay escrito: se saca.
+    this.loginForm.valueChanges.subscribe(() => { if (this.errorLogin) this.errorLogin = null; });
   }
 
   togglePassword() {
@@ -44,12 +58,17 @@ export class LoginPage {
       return;
     }
 
-    const loading = await this.loadingCtrl.create({ message: 'Iniciando sesión...' });
-    await loading.present();
+    if (this.entrando) return;
+    if (this.conCaptcha && !this.captchaToken) {
+      this.errorLogin = 'Esperá un segundo a que termine la verificación de seguridad.';
+      return;
+    }
+    this.entrando = true;
+    this.errorLogin = null;
 
     try {
       const { email, password } = this.loginForm.value;
-      const authData = await this.supabase.signIn(email, password);
+      await this.supabase.signIn(email, password, this.captchaToken);
 
       let profile = null;
       try {
@@ -67,15 +86,11 @@ export class LoginPage {
         this.reenviado = false;
         return;
       }
-      const toast = await this.toastCtrl.create({
-        message: this.getErrorMessage(error),
-        duration: 3000,
-        color: 'danger',
-        position: 'top',
-      });
-      await toast.present();
+      this.errorLogin = this.getErrorMessage(error);
     } finally {
-      await loading.dismiss();
+      this.entrando = false;
+      // El token ya se usó: para el próximo intento hace falta otro.
+      this.captcha?.reiniciar();
     }
   }
 
@@ -83,13 +98,7 @@ export class LoginPage {
     try {
       await this.supabase.signInWithGoogle();
     } catch (error: any) {
-      const toast = await this.toastCtrl.create({
-        message: 'Error al iniciar con Google',
-        duration: 3000,
-        color: 'danger',
-        position: 'top',
-      });
-      await toast.present();
+      this.errorLogin = 'No se pudo entrar con Google. Probá de nuevo.';
     }
   }
 
@@ -113,7 +122,8 @@ export class LoginPage {
     if (!this.sinConfirmar || this.reenviando) return;
     this.reenviando = true;
     try {
-      await this.supabase.reenviarConfirmacion(this.sinConfirmar);
+      await this.supabase.reenviarConfirmacion(this.sinConfirmar, this.captchaToken);
+      this.captcha?.reiniciar();
       this.reenviado = true;
     } catch (e: any) {
       const toast = await this.toastCtrl.create({
@@ -130,7 +140,13 @@ export class LoginPage {
 
   private getErrorMessage(error: any): string {
     if (error?.message?.includes('Invalid login credentials')) {
-      return 'Correo o contraseña incorrectos';
+      return 'El correo o la contraseña no coinciden. Revisalos o recuperá tu contraseña.';
+    }
+    if (/rate|too many/i.test(error?.message || '')) {
+      return 'Demasiados intentos seguidos. Esperá un minuto y probá de nuevo.';
+    }
+    if (/fetch|network|Failed to/i.test(error?.message || '')) {
+      return 'Sin conexión. Revisá tu internet y probá de nuevo.';
     }
     if (error?.message?.includes('Email not confirmed')) {
       return 'Tenés que confirmar tu correo electrónico';

@@ -27,10 +27,25 @@
     background: radial-gradient(80% 100% at 50% 0%, rgba(47, 139, 255, 0.13), rgba(47, 139, 255, 0) 70%);
     pointer-events: none;
   }
+
+  // Las curvas de nivel de la portada (buxci.com), quietas y tenues, que se
+  // apagan hacia abajo antes de llegar al formulario.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 440px;
+    background: url('/assets/brand/curvas-nivel.svg') 50% 0 / 760px auto no-repeat;
+    opacity: 0.1;
+    -webkit-mask-image: linear-gradient(#000 30%, transparent);
+    mask-image: linear-gradient(#000 30%, transparent);
+    pointer-events: none;
+  }
 }
 
 .col {
   position: relative;
+  z-index: 1;
   width: 100%;
   max-width: 400px;
   display: flex;
@@ -68,7 +83,7 @@
   .main {
     align-items: center;
     padding: 48px;
-    &::before { display: none; }
+    &::before, &::after { display: none; }
   }
 
   // El logo ya está en el panel de marca; repetirlo sobre el formulario sobra.
@@ -95,6 +110,37 @@
     border-right: 1px solid var(--bx-line);
   }
 
+  // El logo y el titular van encima de la maqueta.
+  .brand > .bx-lockup, .pitch { position: relative; z-index: 2; }
+
+  // Con la maqueta cargada, el esquema SVG solo guarda el lugar, y dos
+  // degradés oscurecen arriba y abajo para que el logo y el texto se lean.
+  .con-maqueta {
+    .routes { visibility: hidden; }
+    .brand::before, .brand::after {
+      content: ''; position: absolute; left: 0; right: 0; z-index: 1; pointer-events: none;
+    }
+    .brand::before { top: 0; height: 22%; background: linear-gradient(var(--bx-bg-0), rgba(11, 17, 27, 0)); }
+  }
+}
+
+// La maqueta ocupa los dos tercios de arriba del panel y se desvanece hacia
+// abajo: el titular queda sobre fondo limpio, nunca sobre la ruta verde.
+// Arrastrar de costado gira la cámara (lo maneja la escena).
+.maqueta {
+  display: none;
+  @media (min-width: 992px) {
+    display: block;
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 66%;
+    -webkit-mask-image: linear-gradient(#000 62%, transparent);
+    mask-image: linear-gradient(#000 62%, transparent);
+    z-index: 0;
+    cursor: grab;
+    touch-action: pan-y;
+    &.arrastrando { cursor: grabbing; }
+  }
 }
 
 // Ocupa el espacio que queda entre el logo y el titular. Como es un hijo más
@@ -162,27 +208,38 @@
     em { font-style: normal; color: var(--bx-green-bright); }
   }
 
-  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+}
 
-  li {
-    display: flex;
-    align-items: center;
+// Quién usa Buxci y para qué, en tres renglones: el rol en la letra de la
+// marca y lo que hace al lado. Sin íconos en cajitas.
+.roles {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+
+  div {
+    display: grid;
+    grid-template-columns: 7.5rem 1fr;
+    align-items: baseline;
     gap: 12px;
-    font-size: var(--bx-fs-body-lg);
-    font-weight: 500;
-    color: var(--bx-text-2);
-
-    ion-icon {
-      flex: none;
-      width: 36px;
-      height: 36px;
-      padding: 9px;
-      border-radius: var(--bx-r-sm);
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid var(--bx-line);
-      color: var(--bx-green-bright);
-    }
+    padding-top: 12px;
+    border-top: 1px solid var(--bx-line);
   }
+
+  dt {
+    font: 500 18px/1 var(--bx-font-display);
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    color: var(--bx-green-bright);
+  }
+
+  dd { margin: 0; font-size: var(--bx-fs-body-lg); color: var(--bx-text-2); }
+}
+
+.pitch__nota {
+  margin: 18px 0 0;
+  font-size: var(--bx-fs-caption);
+  color: var(--bx-text-3);
 }
 
 @keyframes route-draw {

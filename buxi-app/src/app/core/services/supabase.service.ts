@@ -83,13 +83,16 @@ export class SupabaseService {
     }
   }
 
-  async signUp(email: string, password: string, metadata: { nombre_completo: string; telefono?: string; provincia?: string }) {
+  // captchaToken: el del captcha de Turnstile (shared/captcha). Mientras el
+  // captcha no esté activo en Supabase Auth, va vacío y Supabase no lo pide.
+  async signUp(email: string, password: string, metadata: { nombre_completo: string; telefono?: string; provincia?: string }, captchaToken?: string | null) {
     const { data, error } = await this.supabase.auth.signUp({
       email,
       password,
       options: {
         data: metadata,
         emailRedirectTo: this.vueltaConfirmacion(),
+        captchaToken: captchaToken || undefined,
       },
     });
     if (error) throw error;
@@ -103,17 +106,19 @@ export class SupabaseService {
     return Capacitor.isNativePlatform() ? `${DOMINIO_APP}/` : `${window.location.origin}/`;
   }
 
-  async reenviarConfirmacion(email: string) {
+  async reenviarConfirmacion(email: string, captchaToken?: string | null) {
     const { error } = await this.supabase.auth.resend({
       type: 'signup',
       email,
-      options: { emailRedirectTo: this.vueltaConfirmacion() },
+      options: { emailRedirectTo: this.vueltaConfirmacion(), captchaToken: captchaToken || undefined },
     });
     if (error) throw error;
   }
 
-  async signIn(email: string, password: string) {
-    const { data, error } = await this.supabase.auth.signInWithPassword({ email, password });
+  async signIn(email: string, password: string, captchaToken?: string | null) {
+    const { data, error } = await this.supabase.auth.signInWithPassword({
+      email, password, options: { captchaToken: captchaToken || undefined },
+    });
     if (error) throw error;
     this._session.next(data.session);
     return data;
@@ -161,11 +166,11 @@ export class SupabaseService {
 
   // Sin redirectTo, el correo volvía a la portada: la persona quedaba adentro
   // con la sesión del enlace y nunca se le pedía la contraseña nueva.
-  async resetPassword(email: string) {
+  async resetPassword(email: string, captchaToken?: string | null) {
     const redirectTo = Capacitor.isNativePlatform()
       ? NUEVA_CLAVE_WEB
       : `${window.location.origin}/auth/nueva-clave`;
-    const { data, error } = await this.supabase.auth.resetPasswordForEmail(email, { redirectTo });
+    const { data, error } = await this.supabase.auth.resetPasswordForEmail(email, { redirectTo, captchaToken: captchaToken || undefined });
     if (error) throw error;
     return data;
   }

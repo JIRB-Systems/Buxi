@@ -1,9 +1,18 @@
-import { Component, OnDestroy } from '@angular/core';
+import { Component, OnDestroy, ViewChild } from '@angular/core';
 import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { LoadingController, ToastController } from '@ionic/angular';
 import { SupabaseService } from '../../../core/services/supabase.service';
 import { normalizarTelefono } from '../../../core/utils/telefono';
+import { claveValida, REGLA_CLAVE } from '../../../core/utils/clave';
+import { CaptchaComponent } from '../../../shared/captcha/captcha.component';
+import { environment } from '../../../../environments/environment';
+
+// La misma regla de contraseña que el resto de la app (8+, mayúscula,
+// minúscula y número). Antes el registro pedía solo 6 caracteres.
+function claveSegura(control: AbstractControl): ValidationErrors | null {
+  return !control.value || claveValida(control.value) ? null : { claveDebil: true };
+}
 
 // Opcional: vacío vale; si escribió algo, tiene que ser un número de CR.
 function telefonoCR(control: AbstractControl): ValidationErrors | null {
@@ -18,6 +27,11 @@ function telefonoCR(control: AbstractControl): ValidationErrors | null {
   standalone: false,
 })
 export class RegisterPage implements OnDestroy {
+  readonly reglaClave = REGLA_CLAVE;
+  @ViewChild(CaptchaComponent) captcha?: CaptchaComponent;
+  captchaToken: string | null = null;
+  private readonly conCaptcha = !!environment.turnstileSiteKey;
+
   registerForm: FormGroup;
   showPassword = false;
   showConfirmPassword = false;
@@ -44,7 +58,7 @@ export class RegisterPage implements OnDestroy {
     this.registerForm = this.fb.group({
       nombre_completo: ['', [Validators.required, Validators.minLength(3)]],
       email: ['', [Validators.required, Validators.email]],
-      password: ['', [Validators.required, Validators.minLength(6)]],
+      password: ['', [Validators.required, Validators.maxLength(72), claveSegura]],
       confirmPassword: ['', [Validators.required]],
       telefono: ['', [telefonoCR]],
       provincia: [''],
@@ -83,6 +97,11 @@ export class RegisterPage implements OnDestroy {
       return;
     }
 
+    if (this.conCaptcha && !this.captchaToken) {
+      await this.aviso('Esperá un segundo a que termine la verificación de seguridad.', 'warning');
+      return;
+    }
+
     const loading = await this.loadingCtrl.create({ message: 'Creando cuenta...' });
     await loading.present();
 
@@ -93,7 +112,7 @@ export class RegisterPage implements OnDestroy {
         nombre_completo,
         telefono: normalizarTelefono(telefono) || undefined,
         provincia: provincia || undefined,
-      });
+      }, this.captchaToken);
 
       // Con un correo que ya tiene cuenta, Supabase no da error (así nadie
       // puede averiguar qué correos están registrados): devuelve un usuario
@@ -118,6 +137,7 @@ export class RegisterPage implements OnDestroy {
       await toast.present();
     } finally {
       await loading.dismiss();
+      this.captcha?.reiniciar();
     }
   }
 
@@ -125,7 +145,8 @@ export class RegisterPage implements OnDestroy {
   async reenviar() {
     if (!this.enviadoA || this.reenvioEn > 0) return;
     try {
-      await this.supabase.reenviarConfirmacion(this.enviadoA);
+      await this.supabase.reenviarConfirmacion(this.enviadoA, this.captchaToken);
+      this.captcha?.reiniciar();
       await this.aviso('Te lo mandamos de nuevo', 'success');
       this.esperarReenvio();
     } catch (e: any) {

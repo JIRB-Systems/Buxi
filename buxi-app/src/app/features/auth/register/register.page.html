@@ -33,13 +33,13 @@
             <span class="auth-label">Contraseña</span>
             <div class="auth-input">
               <ion-input formControlName="password" [type]="showPassword ? 'text' : 'password'" autocomplete="new-password"
-                         aria-label="Contraseña" placeholder="6 o más"></ion-input>
+                         aria-label="Contraseña" placeholder="8 o más"></ion-input>
               <button type="button" class="auth-eye" (click)="togglePassword()"
                       [attr.aria-label]="showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'">
                 <ion-icon [name]="showPassword ? 'eye-off-outline' : 'eye-outline'" aria-hidden="true"></ion-icon>
               </button>
             </div>
-            <span class="auth-err" role="alert" *ngIf="registerForm.get('password')?.touched && registerForm.get('password')?.invalid">Mínimo 6 caracteres</span>
+            <span class="auth-err" role="alert" *ngIf="registerForm.get('password')?.touched && registerForm.get('password')?.invalid">Todavía no cumple</span>
           </div>
 
           <div class="auth-field" [class.has-error]="registerForm.get('confirmPassword')?.touched && registerForm.hasError('passwordMismatch')">
@@ -75,10 +75,16 @@
           </div>
         </div>
 
+        <!-- La regla de la contraseña, a lo ancho y siempre a la vista: la misma
+             que piden "contraseña nueva" y el perfil (core/utils/clave.ts). -->
+        <p class="auth-regla" [class.mal]="registerForm.get('password')?.touched && registerForm.get('password')?.invalid">Contraseña: {{ reglaClave }}.</p>
+
         <div class="auth-terms">
           <ion-checkbox [(ngModel)]="acceptTerms" [ngModelOptions]="{standalone: true}" aria-label="Acepto los términos y la política de privacidad"></ion-checkbox>
           <span>Acepto los <a routerLink="/legal/terms">Términos</a> y la <a routerLink="/legal/privacy">Política de privacidad</a></span>
         </div>
+
+        <app-captcha (token)="captchaToken = $event"></app-captcha>
 
         <ion-button type="submit" class="auth-btn">Crear cuenta</ion-button>
       </form>
@@ -95,6 +101,7 @@
         <h1>Confirmá tu correo</h1>
         <p>Te mandamos un enlace a <strong>{{ enviadoA }}</strong>. Abrilo para activar tu cuenta y entrar. Si no lo ves en unos minutos, buscá en correo no deseado.</p>
       </div>
+      <app-captcha (token)="captchaToken = $event"></app-captcha>
       <ion-button class="auth-btn auth-btn--ghost" (click)="reenviar()" [disabled]="reenvioEn > 0">
         {{ reenvioEn > 0 ? 'Reenviar en ' + reenvioEn + ' s' : 'Reenviar el correo' }}
       </ion-button>

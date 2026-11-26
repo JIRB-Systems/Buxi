@@ -1,8 +1,10 @@
-import { Component } from '@angular/core';
+import { Component, ViewChild } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { LoadingController, ToastController } from '@ionic/angular';
 import { SupabaseService } from '../../../core/services/supabase.service';
+import { CaptchaComponent } from '../../../shared/captcha/captcha.component';
+import { environment } from '../../../../environments/environment';
 
 @Component({
   selector: 'app-forgot-password',
@@ -13,6 +15,9 @@ import { SupabaseService } from '../../../core/services/supabase.service';
 export class ForgotPasswordPage {
   forgotForm: FormGroup;
   emailSent = false;
+  @ViewChild(CaptchaComponent) captcha?: CaptchaComponent;
+  captchaToken: string | null = null;
+  private readonly conCaptcha = !!environment.turnstileSiteKey;
 
   constructor(
     private fb: FormBuilder,
@@ -32,11 +37,13 @@ export class ForgotPasswordPage {
       return;
     }
 
+    if (this.conCaptcha && !this.captchaToken) return;
+
     const loading = await this.loadingCtrl.create({ message: 'Enviando enlace...' });
     await loading.present();
 
     try {
-      await this.supabase.resetPassword(this.forgotForm.value.email);
+      await this.supabase.resetPassword(this.forgotForm.value.email, this.captchaToken);
       this.emailSent = true;
     } catch (error: any) {
       const toast = await this.toastCtrl.create({
@@ -48,6 +55,7 @@ export class ForgotPasswordPage {
       await toast.present();
     } finally {
       await loading.dismiss();
+      this.captcha?.reiniciar();
     }
   }
 

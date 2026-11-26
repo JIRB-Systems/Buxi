@@ -252,7 +252,7 @@ export async function crearEscena(contenedor, opciones) {
 
   /* ---------------------------------------------------------- dibujo */
   const tmp = new Vector3();
-  let visible = true, ultimo = 0, pedido = 0;
+  let visible = true, ultimo = 0, pedido = 0, apagada = false;
   function cuadro(t) {
     pedido = 0;
     if (!visible) return;
@@ -309,9 +309,11 @@ export async function crearEscena(contenedor, opciones) {
     }
     pedido = requestAnimationFrame(cuadro);
   }
-  function arrancar() { if (!pedido && visible) { ultimo = 0; pedido = requestAnimationFrame(cuadro); } }
-  new IntersectionObserver((en) => { visible = en[0].isIntersecting; arrancar(); }, { threshold: 0.01 }).observe(contenedor);
-  document.addEventListener('visibilitychange', () => { visible = !document.hidden; arrancar(); });
+  function arrancar() { if (!pedido && visible && !apagada) { ultimo = 0; pedido = requestAnimationFrame(cuadro); } }
+  const vigia = new IntersectionObserver((en) => { visible = en[0].isIntersecting; arrancar(); }, { threshold: 0.01 });
+  vigia.observe(contenedor);
+  const alCambiarPestana = () => { visible = !document.hidden; arrancar(); };
+  document.addEventListener('visibilitychange', alCambiarPestana);
   arrancar();
 
   /* -------------------------------------------------------- lo público */
@@ -331,6 +333,23 @@ export async function crearEscena(contenedor, opciones) {
       hecho.geometry.setDrawRange(0, Math.max(0, n));
     },
     verRuta(si) { estado.vista = si ? 'ruta' : 'bus'; estado.giroUsuario = 0; estado.alturaUsuario = 0; },
+    /** Apaga la escena y devuelve la memoria de la tarjeta gráfica (la app
+        la usa en el login, que se monta y se desmonta al navegar). */
+    destruir() {
+      apagada = true;
+      visible = false;
+      cancelAnimationFrame(pedido);
+      vigia.disconnect();
+      document.removeEventListener('visibilitychange', alCambiarPestana);
+      escena.traverse((o) => {
+        if (o.geometry) o.geometry.dispose();
+        if (o.material) [].concat(o.material).forEach((m) => { if (m.map) m.map.dispose(); m.dispose(); });
+      });
+      render.dispose();
+      render.forceContextLoss();
+      lienzo.remove();
+      etiquetas.forEach((e) => e.el.remove());
+    },
     largoKm: largoCurva
   };
 }
