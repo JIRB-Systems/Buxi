@@ -12,9 +12,8 @@ import { environment } from '../../environments/environment';
 // el usuario toca un botón, no pasa nada, y sólo recargar la página lo
 // destraba.
 //
-// Ojo: esto NO reemplaza a los clientes "aislados" de los servicios de admin
-// (newIsolatedClient), que a propósito usan storageKey propio y
-// persistSession:false para crear usuarios sin pisar la sesión del admin.
+// Las cuentas que crea un administrador (choferes, equipo, empresas) no pasan
+// por acá: las crea el servidor (crear-cuenta, aprobar-solicitud).
 let client: SupabaseClient | null = null;
 
 // ¿Se abrió la app desde el enlace de "olvidé mi contraseña"? Ese enlace trae

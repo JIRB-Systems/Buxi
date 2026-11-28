@@ -1,7 +1,6 @@
 import { Injectable } from '@angular/core';
 import { supabaseClient } from '../supabase-client';
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
-import { environment } from '../../../environments/environment';
+import { SupabaseClient } from '@supabase/supabase-js';
 import { Empresa, Bus, Ruta, Parada } from '../models/transport.model';
 import { UserProfile } from '../models/user-profile.model';
 import { Calificacion, Horario, Viaje, ActivityLog, SystemConfig, Plan, Suscripcion, ReporteBug, AvisoSistema, Anuncio, SolicitudPlan, Factura } from '../models/features.model';
@@ -14,12 +13,6 @@ export class AdminJirbService {
 
   constructor() {
     this.supabase = supabaseClient();
-  }
-
-  private newIsolatedClient(): SupabaseClient {
-    return createClient(environment.supabaseUrl, environment.supabaseAnonKey, {
-      auth: { persistSession: false, storageKey: `sb-temp-${crypto.randomUUID()}` },
-    });
   }
 
   // ---- STATS GLOBALES ----
@@ -406,25 +399,6 @@ export class AdminJirbService {
       .order('fecha', { ascending: false });
     if (error) return [];
     return data as Factura[];
-  }
-
-  // ---- CREAR ADMIN EMPRESA ----
-  async createAdminEmpresa(email: string, password: string, nombre: string, empresaId: string): Promise<void> {
-    const isolated = this.newIsolatedClient();
-    const { data, error } = await isolated.auth.signUp({
-      email, password,
-      // `created_by_admin` le dice a un trigger en auth.users que confirme el
-      // email solo: esta cuenta la crea un admin en nombre de otra persona,
-      // no un self-signup público, así que no tiene sentido bloquearla
-      // esperando que alguien confirme un correo que nadie va a mandar.
-      options: { data: { nombre_completo: nombre, created_by_admin: true } },
-    });
-    if (error) throw error;
-    if (data.user) {
-      await this.supabase.from('profiles').update({
-        rol: 'admin_empresa', empresa_id: empresaId,
-      }).eq('id', data.user.id);
-    }
   }
 
   // ---- REPORTES DE BUGS ----

@@ -1,7 +1,6 @@
 import { Injectable } from '@angular/core';
 import { supabaseClient } from '../supabase-client';
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
-import { environment } from '../../../environments/environment';
+import { SupabaseClient } from '@supabase/supabase-js';
 import { Bus, Ruta, Parada, BusLocation, Empresa, TarifaAresep } from '../models/transport.model';
 import { Horario, HorarioSalida, ReporteBug, AvisoSistema, Plan, Suscripcion, SolicitudPlan, Factura, Viaje, MensajeChofer, NotificacionEmpresa, TipoNotificacion } from '../models/features.model';
 import { UserProfile } from '../models/user-profile.model';
@@ -23,12 +22,6 @@ export class AdminEmpresaService {
 
   constructor() {
     this.supabase = supabaseClient();
-  }
-
-  private newIsolatedClient(): SupabaseClient {
-    return createClient(environment.supabaseUrl, environment.supabaseAnonKey, {
-      auth: { persistSession: false, storageKey: `sb-temp-${crypto.randomUUID()}` },
-    });
   }
 
   // ---- RUTAS ----
@@ -200,38 +193,23 @@ export class AdminEmpresaService {
     return data as UserProfile[];
   }
 
-  async createChofer(email: string, password: string, nombre: string, empresaId: string): Promise<void> {
-    const isolated = this.newIsolatedClient();
-    const { data, error } = await isolated.auth.signUp({
-      email, password,
-      // `created_by_admin` le dice a un trigger en auth.users que confirme el
-      // email solo: esta cuenta la crea la empresa para su chofer, no es un
-      // self-signup público, así que no tiene sentido bloquearla esperando
-      // que alguien confirme un correo que nadie va a mandar.
-      //
-      // `created_by_empresa_id` es lo que después deja reclamar este perfil:
-      // la policy de profiles ya no se guía por "creado hace menos de 5
-      // minutos" (que alcanzaba a cualquier registro nuevo de la plataforma)
-      // sino por esta marca — ver 20260821000000.
-      options: { data: { nombre_completo: nombre, created_by_admin: true, created_by_empresa_id: empresaId } },
+  // Las cuentas de la empresa se crean en el servidor (función crear-cuenta):
+  // Supabase exige captcha en cualquier registro hecho desde el navegador.
+  async createChofer(email: string, password: string, nombre: string): Promise<void> {
+    await this.crearCuenta(email, password, nombre, 'chofer');
+  }
+
+  private async crearCuenta(email: string, password: string, nombre: string, rol: 'chofer' | 'admin_empresa'): Promise<void> {
+    const { data, error } = await this.supabase.functions.invoke('crear-cuenta', {
+      body: { email, password, nombre, rol },
     });
-    if (error) throw error;
-
-    // Si el correo ya existía, Supabase devuelve un "éxito" con el usuario
-    // existente en vez de un error (protección anti-enumeración) — pero
-    // `identities` viene vacío y la contraseña nueva NUNCA se aplica. Sin
-    // este chequeo, el chofer quedaba vinculado a la empresa igual (por
-    // eso aparecía en la lista) pero no podía entrar con la contraseña que
-    // la empresa acababa de escribir, y no había ningún aviso de por qué.
-    if (data.user && data.user.identities?.length === 0) {
-      throw new Error('Ya existe una cuenta con ese correo (con otra contraseña) — usá un correo distinto');
+    if (error) {
+      // Con un estado de error, invoke solo dice "non-2xx": el motivo real
+      // ("ya existe una cuenta…") viene en el cuerpo de la respuesta.
+      const motivo = await (error as { context?: Response }).context?.json?.().catch(() => null);
+      throw new Error(motivo?.error || 'No se pudo crear la cuenta. Probá de nuevo.');
     }
-
-    if (data.user) {
-      await this.supabase.from('profiles').update({
-        rol: 'chofer', empresa_id: empresaId,
-      }).eq('id', data.user.id);
-    }
+    if (data?.error) throw new Error(data.error);
   }
 
   async updateChofer(id: string, updates: Partial<UserProfile>): Promise<void> {
@@ -274,31 +252,8 @@ export class AdminEmpresaService {
     return data as UserProfile[];
   }
 
-  async createEquipoMiembro(email: string, password: string, nombre: string, empresaId: string): Promise<void> {
-    const isolated = this.newIsolatedClient();
-    const { data, error } = await isolated.auth.signUp({
-      email, password,
-      options: { data: { nombre_completo: nombre, created_by_admin: true, created_by_empresa_id: empresaId } },
-    });
-    if (error) throw error;
-    if (data.user && data.user.identities?.length === 0) {
-      throw new Error('Ya existe una cuenta con ese correo (con otra contraseña) — usá un correo distinto');
-    }
-    if (data.user) {
-      // Con .select() se puede detectar si el UPDATE quedó bloqueado por
-      // RLS (0 filas, sin error) -- ver el mismo patrón en resolverEmergencia.
-      // Necesita la policy ampliada en 20260820000000_admin_empresa_invita_equipo.sql
-      // (la anterior solo dejaba pasar rol='chofer' como resultado).
-      const { data: updated, error: updError } = await this.supabase
-        .from('profiles')
-        .update({ rol: 'admin_empresa', empresa_id: empresaId })
-        .eq('id', data.user.id)
-        .select('id');
-      if (updError) throw updError;
-      if (!updated || updated.length === 0) {
-        throw new Error('Sin permiso para agregar administradores todavía');
-      }
-    }
+  async createEquipoMiembro(email: string, password: string, nombre: string): Promise<void> {
+    await this.crearCuenta(email, password, nombre, 'admin_empresa');
   }
 
   async updateEquipoMiembro(id: string, updates: Partial<UserProfile>): Promise<void> {

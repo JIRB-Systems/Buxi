@@ -2763,7 +2763,7 @@ export class EmpresaDashboardPage implements OnInit, OnDestroy {
           return false;
         }
         try {
-          await this.admin.createChofer(d.email, d.password, d.nombre, this.profile!.empresa_id!);
+          await this.admin.createChofer(d.email, d.password, d.nombre);
           await this.loadData();
           this.showToast('Chofer creado');
           return true;
@@ -2877,7 +2877,7 @@ export class EmpresaDashboardPage implements OnInit, OnDestroy {
           return false;
         }
         try {
-          await this.admin.createEquipoMiembro(d.email, d.password, d.nombre, this.profile!.empresa_id!);
+          await this.admin.createEquipoMiembro(d.email, d.password, d.nombre);
           await this.loadData();
           this.showToast('Administrador agregado');
           return true;
