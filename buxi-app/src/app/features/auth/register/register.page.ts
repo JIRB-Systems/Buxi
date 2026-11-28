@@ -6,6 +6,7 @@ import { SupabaseService } from '../../../core/services/supabase.service';
 import { normalizarTelefono } from '../../../core/utils/telefono';
 import { claveValida, REGLA_CLAVE } from '../../../core/utils/clave';
 import { CaptchaComponent } from '../../../shared/captcha/captcha.component';
+import { esErrorDeCaptcha, MENSAJE_CAPTCHA } from '../../../shared/captcha/error-captcha';
 import { environment } from '../../../../environments/environment';
 
 // La misma regla de contraseña que el resto de la app (8+, mayúscula,
@@ -180,6 +181,7 @@ export class RegisterPage implements OnDestroy {
   }
 
   private getErrorMessage(error: any): string {
+    if (esErrorDeCaptcha(error)) return MENSAJE_CAPTCHA;
     if (error?.message?.includes('already registered')) {
       return 'Este correo ya tiene una cuenta. Iniciá sesión o recuperá tu contraseña.';
     }

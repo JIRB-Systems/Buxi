@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { LoadingController, ToastController } from '@ionic/angular';
 import { SupabaseService } from '../../../core/services/supabase.service';
 import { CaptchaComponent } from '../../../shared/captcha/captcha.component';
+import { esErrorDeCaptcha, MENSAJE_CAPTCHA } from '../../../shared/captcha/error-captcha';
 import { environment } from '../../../../environments/environment';
 
 @Component({
@@ -37,7 +38,14 @@ export class ForgotPasswordPage {
       return;
     }
 
-    if (this.conCaptcha && !this.captchaToken && !this.captcha?.fallo) return;
+    if (this.conCaptcha && !this.captchaToken && !this.captcha?.fallo) {
+      const toast = await this.toastCtrl.create({
+        message: 'Falta la verificación de seguridad: si aparece la casilla de Cloudflare, marcala y probá de nuevo.',
+        duration: 3000, color: 'warning', position: 'top',
+      });
+      await toast.present();
+      return;
+    }
 
     const loading = await this.loadingCtrl.create({ message: 'Enviando enlace...' });
     await loading.present();
@@ -47,7 +55,7 @@ export class ForgotPasswordPage {
       this.emailSent = true;
     } catch (error: any) {
       const toast = await this.toastCtrl.create({
-        message: 'Error al enviar el enlace. Intentá de nuevo.',
+        message: esErrorDeCaptcha(error) ? MENSAJE_CAPTCHA : 'Error al enviar el enlace. Intentá de nuevo.',
         duration: 3000,
         color: 'danger',
         position: 'top',

@@ -131,18 +131,30 @@ async function excedeLimite(ip: string): Promise<boolean> {
   return false;
 }
 
+// El token tiene que venir de este formulario y de este sitio: uno conseguido
+// en el login, o en otra página con el mismo widget, no sirve. `localhost` es
+// la app de Android e iOS (https://localhost, capacitor://localhost).
+const CAPTCHA_ACCION = "empresa";
+const CAPTCHA_SITIOS = new Set(["app.buxci.com", "buxci.com", "localhost"]);
+
 async function captchaValido(token: string, ip: string, secreto: string): Promise<boolean> {
-  if (!token) return false;
+  if (!token || token.length > 2048) return false;
   const cuerpo = new URLSearchParams({ secret: secreto, response: token });
   if (ip !== "desconocida") cuerpo.set("remoteip", ip);
   try {
     const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
       method: "POST",
       body: cuerpo,
+      signal: AbortSignal.timeout(10_000),
     });
     const r = await res.json();
-    return r?.success === true;
-  } catch {
+    const ok = r?.success === true && r.action === CAPTCHA_ACCION && CAPTCHA_SITIOS.has(r.hostname);
+    // Sin el token ni el secreto: alcanza para distinguir un secreto equivocado
+    // (invalid-input-secret/response) de un token vencido.
+    if (!ok) console.warn("captcha rechazado", r?.["error-codes"], r?.action, r?.hostname);
+    return ok;
+  } catch (e) {
+    console.warn("captcha sin respuesta", (e as Error).name);
     return false;
   }
 }
