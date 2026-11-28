@@ -200,14 +200,16 @@ export class AdminEmpresaService {
   }
 
   private async crearCuenta(email: string, password: string, nombre: string, rol: 'chofer' | 'admin_empresa'): Promise<void> {
-    const { data, error } = await this.supabase.functions.invoke('crear-cuenta', {
-      body: { email, password, nombre, rol },
-    });
+    await this.invocar('crear-cuenta', { email, password, nombre, rol });
+  }
+
+  private async invocar(funcion: string, body: Record<string, unknown>): Promise<void> {
+    const { data, error } = await this.supabase.functions.invoke(funcion, { body });
     if (error) {
       // Con un estado de error, invoke solo dice "non-2xx": el motivo real
       // ("ya existe una cuenta…") viene en el cuerpo de la respuesta.
       const motivo = await (error as { context?: Response }).context?.json?.().catch(() => null);
-      throw new Error(motivo?.error || 'No se pudo crear la cuenta. Probá de nuevo.');
+      throw new Error(motivo?.error || 'No se pudo completar. Probá de nuevo.');
     }
     if (data?.error) throw new Error(data.error);
   }
@@ -221,19 +223,11 @@ export class AdminEmpresaService {
   // requiere la service_role key — no puede hacerse desde el navegador con
   // la anon key, por eso pasa por la edge function manage-chofer.
   async deleteChofer(id: string): Promise<void> {
-    const { data, error } = await this.supabase.functions.invoke('manage-chofer', {
-      body: { choferId: id, action: 'delete' },
-    });
-    if (error) throw error;
-    if (data?.error) throw new Error(data.error);
+    await this.invocar('manage-chofer', { choferId: id, action: 'delete' });
   }
 
   async resetChoferPassword(id: string, newPassword: string): Promise<void> {
-    const { data, error } = await this.supabase.functions.invoke('manage-chofer', {
-      body: { choferId: id, action: 'reset_password', newPassword },
-    });
-    if (error) throw error;
-    if (data?.error) throw new Error(data.error);
+    await this.invocar('manage-chofer', { choferId: id, action: 'reset_password', newPassword });
   }
 
   // ---- MI EQUIPO (otras cuentas admin_empresa de la misma empresa) ----
@@ -262,25 +256,13 @@ export class AdminEmpresaService {
     if (!data || data.length === 0) throw new Error('Sin permiso para editar este administrador todavía');
   }
 
-  // Borrar y resetear contraseña reusan la misma edge function que
-  // choferes (mismo mecanismo, service_role) -- su código fuente ya está
-  // actualizado para aceptar objetivos admin_empresa, pero falta
-  // redesplegarla (sin acceso a Supabase esta sesión), así que estas dos
-  // acciones todavía van a fallar hasta entonces.
+  // Borrar y restablecer usan la misma función que los choferes.
   async deleteEquipoMiembro(id: string): Promise<void> {
-    const { data, error } = await this.supabase.functions.invoke('manage-chofer', {
-      body: { choferId: id, action: 'delete' },
-    });
-    if (error) throw error;
-    if (data?.error) throw new Error(data.error);
+    await this.invocar('manage-chofer', { choferId: id, action: 'delete' });
   }
 
   async resetEquipoPassword(id: string, newPassword: string): Promise<void> {
-    const { data, error } = await this.supabase.functions.invoke('manage-chofer', {
-      body: { choferId: id, action: 'reset_password', newPassword },
-    });
-    if (error) throw error;
-    if (data?.error) throw new Error(data.error);
+    await this.invocar('manage-chofer', { choferId: id, action: 'reset_password', newPassword });
   }
 
   // ---- ALERTAS GPS ----

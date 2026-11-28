@@ -23,6 +23,7 @@ import { NotificacionFormComponent } from './notificacion-form.component';
 import { createMap, htmlMarkerEl, animateMarkerTo } from '../../../core/utils/maplibre';
 import { descargarFacturaPDF } from '../../../core/utils/factura-pdf';
 import { descargarReporteMensualPDF } from '../../../core/utils/reporte-mensual-pdf';
+import { claveValida, REGLA_CLAVE } from '../../../core/utils/clave';
 
 interface Senal { ts: number; kmh: number; lat: number; lng: number; }
 
@@ -2808,14 +2809,21 @@ export class EmpresaDashboardPage implements OnInit, OnDestroy {
   async resetChoferPassword(c: UserProfile) {
     const alert = await this.alertCtrl.create({ cssClass: 'buxi-alert',
       header: `Nueva contraseña para ${c.nombre_completo}`,
-      inputs: [{ name: 'password', placeholder: 'Contraseña nueva (mín. 6 caracteres)', type: 'password' }],
+      message: `Necesita ${REGLA_CLAVE}.`,
+      inputs: [{ name: 'password', placeholder: 'Contraseña nueva', type: 'password' }],
       buttons: [{ text: 'Cancelar', role: 'cancel' }, { text: 'Guardar', handler: async (d) => {
-        if (!d.password || d.password.length < 6) return false;
+        if (!claveValida(d.password)) {
+          this.showToast(`La contraseña necesita ${REGLA_CLAVE}`, 'danger');
+          return false;
+        }
         try {
           await this.admin.resetChoferPassword(c.id, d.password);
           this.showToast('Contraseña actualizada');
-        } catch (e: any) { this.showToast(e?.message || 'Error', 'danger'); }
-        return true;
+          return true;
+        } catch (e: any) {
+          this.showToast(this.traducirErrorAuth(e?.message), 'danger');
+          return false;
+        }
       }}],
     });
     await alert.present();
@@ -2913,14 +2921,21 @@ export class EmpresaDashboardPage implements OnInit, OnDestroy {
   async resetEquipoPassword(c: UserProfile) {
     const alert = await this.alertCtrl.create({ cssClass: 'buxi-alert',
       header: `Nueva contraseña para ${c.nombre_completo}`,
-      inputs: [{ name: 'password', placeholder: 'Contraseña nueva (mín. 6 caracteres)', type: 'password' }],
+      message: `Necesita ${REGLA_CLAVE}.`,
+      inputs: [{ name: 'password', placeholder: 'Contraseña nueva', type: 'password' }],
       buttons: [{ text: 'Cancelar', role: 'cancel' }, { text: 'Guardar', handler: async (d) => {
-        if (!d.password || d.password.length < 6) return false;
+        if (!claveValida(d.password)) {
+          this.showToast(`La contraseña necesita ${REGLA_CLAVE}`, 'danger');
+          return false;
+        }
         try {
           await this.admin.resetEquipoPassword(c.id, d.password);
           this.showToast('Contraseña actualizada');
-        } catch (e: any) { this.showToast(e?.message || 'Error', 'danger'); }
-        return true;
+          return true;
+        } catch (e: any) {
+          this.showToast(this.traducirErrorAuth(e?.message), 'danger');
+          return false;
+        }
       }}],
     });
     await alert.present();
