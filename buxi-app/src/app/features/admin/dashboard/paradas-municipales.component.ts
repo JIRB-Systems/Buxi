@@ -81,7 +81,8 @@ export class ParadasMunicipalesComponent implements AfterViewInit, OnDestroy {
       cooperativeGestures: true,
     });
     if (this.destruido) { try { this.map.remove(); } catch {} return; }
-    this.map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+    // Con brújula: girado el mapa con dos dedos, un toque lo vuelve al norte.
+    this.map.addControl(new maplibregl.NavigationControl({ showCompass: true, visualizePitch: true }), 'top-right');
     try { soloParadasBuxci(this.map); } catch {}
     try { paradasDelMapaBase(this.map, true); } catch {}
     this.dibujar();

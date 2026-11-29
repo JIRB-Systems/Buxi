@@ -770,9 +770,25 @@ export class ChoferHomePage implements OnInit, OnDestroy {
   // sprites toca. 'rotate' dispara decenas de veces por gesto y solo importa
   // al cruzar medio paso de sprite: por debajo, el ícono elegido sería el
   // mismo y el trabajo iría a la basura.
+  // El mapa girado con los dedos (para la brújula).
+  mapaGirado = false;
+
+  alNorte() {
+    this.map?.easeTo({ bearing: 0, duration: 500 });
+  }
+
+  private moverBrujula() {
+    const b = this.map.getBearing();
+    const girado = Math.abs(b) > 1;
+    if (girado !== this.mapaGirado) this.mapaGirado = girado;
+    const aguja = this.elRef.nativeElement.querySelector('.mc-brujula-aguja') as HTMLElement | null;
+    if (aguja) aguja.style.transform = `rotate(${-b}deg)`;
+  }
+
   private engancharRotacion() {
     this.map.on('rotate', () => {
       if (this.destroyed || !this.map) return;
+      this.moverBrujula();
       const b = this.map.getBearing();
       if (Math.abs(b - this.ultimoBearing) < SPRITE_PASO_MEDIO) return;
       this.ultimoBearing = b;

@@ -1804,9 +1804,13 @@ export class EmpresaDashboardPage implements OnInit, OnDestroy {
       cooperativeGestures: !isFull,
     });
     this.liveMap = map;
+    // Con brújula: girado el mapa con dos dedos, un toque lo vuelve al norte.
+    // En el mini, solo la brújula (no hay lugar para el zoom).
     if (isFull) {
       // Abajo a la izquierda: arriba van las alertas y a la derecha la ficha del bus.
-      map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-left');
+      map.addControl(new maplibregl.NavigationControl({ showCompass: true, visualizePitch: true }), 'bottom-left');
+    } else {
+      map.addControl(new maplibregl.NavigationControl({ showZoom: false, showCompass: true, visualizePitch: true }), 'top-right');
     }
 
     this.clearRutaLayers();

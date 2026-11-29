@@ -819,7 +819,8 @@ export class AdminDashboardPage implements OnInit, OnDestroy {
     // arranca acordado con lo que se ve, incluso al recrear el mapa al
     // cambiar de pestana.
     this.is3D = true;
-    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+    // Con brújula: girado el mapa con dos dedos, un toque lo vuelve al norte.
+    map.addControl(new maplibregl.NavigationControl({ showCompass: true, visualizePitch: true }), 'top-right');
 
     // Los buses son marcadores HTML: para que crezcan al acercarse (de cerca
     // un ícono de 28 px se perdía entre las calles) se les pasa la escala por

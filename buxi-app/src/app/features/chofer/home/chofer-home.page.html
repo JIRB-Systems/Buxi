@@ -117,6 +117,12 @@
     <button class="mc-btn mc-warn" (click)="reportarIncidente()" aria-label="Reportar incidente">
       <ion-icon name="warning-outline"></ion-icon>
     </button>
+    <!-- Como en Google Maps: girado el mapa con dos dedos, aparece la brújula;
+         un toque lo vuelve al norte. Manejando no hace falta: el mapa ya va
+         girado hacia donde va el bus. -->
+    <button class="mc-btn mc-brujula" *ngIf="mapaGirado && !tracking" (click)="alNorte()" aria-label="Orientar al norte">
+      <span class="mc-brujula-aguja"><ion-icon name="navigate" aria-hidden="true"></ion-icon></span>
+    </button>
     <button class="mc-btn mc-text" (click)="toggle3D()" [attr.aria-label]="vistaEn3D ? 'Ver en 2D' : 'Ver en 3D'">
       {{ vistaEn3D ? '2D' : '3D' }}
     </button>

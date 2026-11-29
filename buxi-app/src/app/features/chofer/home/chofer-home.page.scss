@@ -430,6 +430,8 @@
   }
 
   &.mc-warn ion-icon { color: var(--bx-warning); }
+  &.mc-brujula ion-icon { color: var(--bx-danger); }
+  .mc-brujula-aguja { display: grid; place-items: center; transition: transform 0.1s linear; }
   &.mc-scan ion-icon { color: var(--bx-green-bright); }
 }
 
