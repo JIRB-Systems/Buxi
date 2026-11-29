@@ -48,6 +48,13 @@ export class LoginPage {
     this.loginForm.valueChanges.subscribe(() => { if (this.errorLogin) this.errorLogin = null; });
   }
 
+  // Llegó (o venció) el token del captcha. Si el aviso era que faltaba, ya
+  // no aplica.
+  alToken(t: string | null) {
+    this.captchaToken = t;
+    if (t && this.errorLogin?.startsWith('Falta la verificación')) this.errorLogin = null;
+  }
+
   togglePassword() {
     this.showPassword = !this.showPassword;
   }
@@ -59,12 +66,24 @@ export class LoginPage {
     }
 
     if (this.entrando) return;
-    if (this.conCaptcha && !this.captchaToken && !this.captcha?.fallo) {
-      this.errorLogin = 'Falta la verificación de seguridad: si aparece la casilla de Cloudflare, marcala y probá de nuevo.';
-      return;
-    }
     this.entrando = true;
     this.errorLogin = null;
+
+    // Después de cada intento el recuadro de Cloudflare se vuelve a verificar
+    // ("Verificando…", un par de segundos). Si se toca "Iniciar sesión" justo
+    // ahí, se espera el token en vez de cortar con un aviso: antes el aviso
+    // "Falta la verificación" quedaba en pantalla aunque al segundo el
+    // recuadro dijera "¡Operación exitosa!".
+    if (this.conCaptcha && !this.captchaToken && !this.captcha?.fallo) {
+      for (let i = 0; i < 40 && !this.captchaToken && !this.captcha?.fallo; i++) {
+        await new Promise(r => setTimeout(r, 200));
+      }
+      if (!this.captchaToken && !this.captcha?.fallo) {
+        this.entrando = false;
+        this.errorLogin = 'Falta la verificación de seguridad: si aparece la casilla de Cloudflare, marcala y probá de nuevo.';
+        return;
+      }
+    }
 
     try {
       const { email, password } = this.loginForm.value;
