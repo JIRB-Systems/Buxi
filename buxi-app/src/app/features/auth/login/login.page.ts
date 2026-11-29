@@ -86,6 +86,9 @@ export class LoginPage {
         this.reenviado = false;
         return;
       }
+      // El motivo exacto queda en la consola: el mensaje de la pantalla es
+      // para la persona, pero sin esto un rechazo raro no se puede averiguar.
+      console.warn('[buxi] login rechazado:', error?.code || error?.status || '', error?.message || error);
       this.errorLogin = this.getErrorMessage(error);
     } finally {
       this.entrando = false;
@@ -139,6 +142,14 @@ export class LoginPage {
   }
 
   private getErrorMessage(error: any): string {
+    // Supabase rechazó la verificación de Cloudflare: el token venció, ya se
+    // había usado, o no lo pudo validar. Antes caía en "Error al iniciar
+    // sesión" y no había forma de saber que era eso.
+    if (error?.code === 'captcha_failed' || /captcha/i.test(error?.message || '')) {
+      const motivo = /\(([^)]+)\)/.exec(error?.message || '')?.[1];
+      return 'No se pudo confirmar la verificación de seguridad. Esperá a que el recuadro de Cloudflare diga «¡Operación exitosa!» y probá de nuevo.'
+        + (motivo ? ` (${motivo})` : '');
+    }
     if (error?.message?.includes('Invalid login credentials')) {
       return 'El correo o la contraseña no coinciden. Revisalos o recuperá tu contraseña.';
     }
