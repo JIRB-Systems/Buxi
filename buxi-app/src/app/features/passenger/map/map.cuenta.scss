@@ -4,6 +4,7 @@
 // ---- Filtros de la lista de rutas ----
 .lp-filtros {
   display: flex;
+  flex-shrink: 0;
   gap: 6px;
   margin: 0 14px 8px;
   overflow-x: auto;
