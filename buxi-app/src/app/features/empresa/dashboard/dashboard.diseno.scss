@@ -231,6 +231,79 @@
 
 button.table-row.clickable:hover { background: var(--hover); }
 
+.ruta-fila {
+  border-bottom: 1px solid var(--bx-line);
+  &:last-child { border-bottom: 0; }
+  > .table-row { border-bottom: 0; }
+}
+
+.preparacion-aviso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-bottom: 12px;
+  color: var(--bx-text-2);
+  font-size: 13px;
+}
+
+.ruta-preparacion {
+  margin: 0 18px 12px;
+  border: 1px solid var(--bx-line);
+  border-radius: 8px;
+  background: var(--hover);
+
+  summary {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px 8px;
+    min-height: 44px;
+    padding: 8px 12px;
+    border-radius: 7px;
+    list-style: none;
+    cursor: pointer;
+    font: 600 13px/1.3 var(--bx-font);
+    color: var(--bx-text);
+    &::-webkit-details-marker { display: none; }
+    &:focus-visible { outline: 2px solid var(--bx-green-bright); outline-offset: 2px; }
+    ion-icon { color: var(--bx-text-3); }
+  }
+  &[open] summary ion-icon { transform: rotate(90deg); }
+}
+
+.preparacion-total {
+  margin-inline-start: auto;
+  font-size: 12px;
+  color: var(--bx-text-2);
+  &.completa { color: var(--bx-green-bright); }
+}
+
+.preparacion-pasos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0 12px 12px;
+
+  li {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 10px;
+    border: 1px solid var(--bx-line);
+    border-radius: 6px;
+    background: var(--bx-bg-2);
+    color: var(--bx-text-2);
+    font: 400 12px/1.4 var(--bx-font);
+    overflow-wrap: anywhere;
+  }
+  strong { color: var(--bx-text); font-weight: 600; }
+  .completo strong { color: var(--bx-green-bright); }
+  button { align-self: flex-start; margin-top: auto; }
+}
+
 .unit-tag { font-size: 12px; font-weight: 500; color: var(--bx-text-3); }
 .horas { font: 500 13px/1 var(--bx-font); color: var(--bx-text-2); }
 

@@ -16,6 +16,11 @@ export interface PuntualidadRuta {
   desvio_promedio: number | null;
 }
 
+export interface DatosRuta {
+  paradas: number;
+  horarios: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AdminEmpresaService {
   private supabase: SupabaseClient;
@@ -59,18 +64,21 @@ export class AdminEmpresaService {
   // ---- GTFS ----
   // Por ruta: cuántas paradas, salidas exactas y horarios por frecuencia
   // tiene. Google solo publica rutas con paradas y algún horario.
-  async getEstadoGtfs(rutaIds: string[]): Promise<Record<string, { paradas: number; horarios: number }>> {
-    const estado: Record<string, { paradas: number; horarios: number }> = {};
+  async getEstadoGtfs(rutaIds: string[]): Promise<Record<string, DatosRuta>> {
+    const estado: Record<string, DatosRuta> = {};
     for (const id of rutaIds) estado[id] = { paradas: 0, horarios: 0 };
     if (!rutaIds.length) return estado;
-    const [p, s, h] = await Promise.all([
-      this.supabase.from('paradas').select('ruta_id').in('ruta_id', rutaIds),
-      this.supabase.from('horario_salidas').select('ruta_id').in('ruta_id', rutaIds),
-      this.supabase.from('horarios').select('ruta_id').in('ruta_id', rutaIds),
-    ]);
-    for (const r of [p, s, h]) if (r.error) throw r.error;
-    for (const f of p.data || []) estado[f.ruta_id].paradas++;
-    for (const f of [...(s.data || []), ...(h.data || [])]) estado[f.ruta_id].horarios++;
+    // Contar en la base para que el límite de filas no recorte las salidas.
+    const { data, error } = await this.supabase.from('rutas')
+      .select('id, paradas(count), horario_salidas(count), horarios(count)')
+      .in('id', rutaIds);
+    if (error) throw error;
+    for (const ruta of data) {
+      estado[ruta.id] = {
+        paradas: ruta.paradas[0]?.count ?? 0,
+        horarios: (ruta.horario_salidas[0]?.count ?? 0) + (ruta.horarios[0]?.count ?? 0),
+      };
+    }
     return estado;
   }
 

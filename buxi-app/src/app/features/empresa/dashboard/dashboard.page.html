@@ -456,21 +456,103 @@
         <!-- ===== RUTAS ===== -->
         <div *ngIf="activeTab==='rutas'" class="page">
           <button type="button" class="bx-btn bx-btn--pri btn-action" (click)="addRuta()"><ion-icon name="add" aria-hidden="true"></ion-icon>Nueva ruta</button>
-          <div class="card">
-            <div class="table-row" *ngFor="let r of rutas">
-              <bx-ruta [nombre]="r.nombre" [color]="r.color" [apagada]="r.estado!=='activa'"></bx-ruta>
-              <div class="row-main">
-                <strong>{{ r.nombre }}</strong>
-                <span class="muted">{{ r.origen }} → {{ r.destino }}{{ r.precio ? ' · ₡' + (r.precio | number:'1.0-0') : '' }}</span>
-              </div>
-              <span class="bx-estado" [class.bx-estado--inactivo]="r.estado!=='activa'">{{ r.estado==='activa' ? 'Activa' : 'Inactiva' }}</span>
-              <div class="act-group">
-              <button type="button" class="bx-btn bx-btn--ghost bx-btn--icono bx-btn--sm act-btn" aria-label="Editar ruta" title="Editar ruta" (click)="editRutaDetails(r)"><ion-icon name="create-outline" aria-hidden="true"></ion-icon></button>
-              <button type="button" class="bx-btn bx-btn--ghost bx-btn--icono bx-btn--sm act-btn" aria-label="Horarios" title="Horarios" (click)="manageHorarios(r)"><ion-icon name="time-outline" aria-hidden="true"></ion-icon></button>
-              <button type="button" class="bx-btn bx-btn--ghost bx-btn--icono bx-btn--sm act-btn" aria-label="Editar el trazado en el mapa" title="Editar el trazado en el mapa" (click)="startEditRuta(r)"><ion-icon name="map-outline" aria-hidden="true"></ion-icon></button>
-              <button type="button" class="bx-btn bx-btn--ghost bx-btn--icono bx-btn--sm act-btn danger" aria-label="Eliminar ruta" title="Eliminar ruta" (click)="deleteRuta(r)"><ion-icon name="trash-outline" aria-hidden="true"></ion-icon></button>
-              </div>
+          @if (rutas.length && (errorPreparacion || senalesEstado === 'error')) {
+            <div class="preparacion-aviso">
+              <span role="status">No se pudo verificar toda la preparación.</span>
+              <button type="button" class="bx-btn bx-btn--sec bx-btn--sm" [disabled]="cargandoPreparacion" (click)="actualizarPreparacion()">Reintentar</button>
             </div>
+          }
+          <div class="card">
+            <article class="ruta-fila" *ngFor="let r of rutas; trackBy: trackRuta">
+              <div class="table-row">
+                <bx-ruta [nombre]="r.nombre" [color]="r.color" [apagada]="r.estado!=='activa'"></bx-ruta>
+                <div class="row-main">
+                  <strong>{{ r.nombre }}</strong>
+                  <span class="muted">{{ r.origen }} → {{ r.destino }}{{ r.precio ? ' · ₡' + (r.precio | number:'1.0-0') : '' }}</span>
+                </div>
+                <span class="bx-estado" [class.bx-estado--inactivo]="r.estado!=='activa'">{{ r.estado==='activa' ? 'Activa' : 'Inactiva' }}</span>
+                <div class="act-group">
+                  <button type="button" class="bx-btn bx-btn--ghost bx-btn--icono bx-btn--sm act-btn" aria-label="Editar ruta" title="Editar ruta" (click)="editRutaDetails(r)"><ion-icon name="create-outline" aria-hidden="true"></ion-icon></button>
+                  <button type="button" class="bx-btn bx-btn--ghost bx-btn--icono bx-btn--sm act-btn" aria-label="Horarios" title="Horarios" (click)="manageHorarios(r)"><ion-icon name="time-outline" aria-hidden="true"></ion-icon></button>
+                  <button type="button" class="bx-btn bx-btn--ghost bx-btn--icono bx-btn--sm act-btn" aria-label="Editar el trazado en el mapa" title="Editar el trazado en el mapa" (click)="startEditRuta(r)"><ion-icon name="map-outline" aria-hidden="true"></ion-icon></button>
+                  <button type="button" class="bx-btn bx-btn--ghost bx-btn--icono bx-btn--sm act-btn danger" aria-label="Eliminar ruta" title="Eliminar ruta" (click)="deleteRuta(r)"><ion-icon name="trash-outline" aria-hidden="true"></ion-icon></button>
+                </div>
+              </div>
+              @if (preparacionRutas[r.id]; as lista) {
+                <details class="ruta-preparacion">
+                  <summary>
+                    <ion-icon name="chevron-forward" aria-hidden="true"></ion-icon>
+                    Preparación
+                    <span class="preparacion-total" [class.completa]="lista.completados === 5">
+                      @if (cargandoPreparacion && lista.paradas === undefined) {
+                        Verificando…
+                      } @else if (lista.paradas === undefined || (lista.chofer && lista.gps === undefined && senalesEstado !== 'lista')) {
+                        Por verificar
+                      } @else {
+                        {{ lista.completados }} de 5 requisitos
+                      }
+                    </span>
+                  </summary>
+                  <ul class="preparacion-pasos">
+                    <li [class.completo]="(lista.paradas ?? 0) >= 2">
+                      <strong>Paradas</strong>
+                      @if (lista.paradas === undefined) {
+                        <span>{{ cargandoPreparacion ? 'Verificando…' : 'Sin verificar' }}</span>
+                      } @else {
+                        <span>{{ lista.paradas === 1 ? '1 registrada' : lista.paradas + ' registradas' }} · mínimo 2</span>
+                      }
+                      @if (lista.paradas !== undefined && lista.paradas < 2) {
+                        <button type="button" class="bx-btn bx-btn--ghost bx-btn--sm" (click)="startEditRuta(r)">Editar paradas</button>
+                      }
+                    </li>
+                    <li [class.completo]="(lista.horarios ?? 0) > 0">
+                      <strong>Horarios</strong>
+                      @if (lista.horarios === undefined) {
+                        <span>{{ cargandoPreparacion ? 'Verificando…' : 'Sin verificar' }}</span>
+                      } @else if (lista.horarios > 0) {
+                        <span>{{ lista.horarios === 1 ? '1 horario cargado' : lista.horarios + ' horarios cargados' }}</span>
+                      } @else {
+                        <span>Sin horarios</span>
+                        <button type="button" class="bx-btn bx-btn--ghost bx-btn--sm" (click)="manageHorarios(r)">Cargar horarios</button>
+                      }
+                    </li>
+                    <li [class.completo]="lista.bus">
+                      <strong>Bus</strong>
+                      @if (lista.bus; as bus) {
+                        <span>{{ bus.placa }} · Disponible</span>
+                      } @else {
+                        <span>Sin bus disponible</span>
+                        <button type="button" class="bx-btn bx-btn--ghost bx-btn--sm" (click)="busQuery = ''; switchTab('buses')">Ir a Buses</button>
+                      }
+                    </li>
+                    <li [class.completo]="lista.chofer">
+                      <strong>Chofer</strong>
+                      @if (lista.chofer; as chofer) {
+                        <span>{{ chofer.nombre_completo }} · Activo</span>
+                      } @else if (lista.bus) {
+                        <span>Sin chofer activo asignado</span>
+                        <button type="button" class="bx-btn bx-btn--ghost bx-btn--sm" (click)="busQuery = ''; switchTab('buses')">Ir a Buses</button>
+                      } @else {
+                        <span>Pendiente de bus</span>
+                      }
+                    </li>
+                    <li [class.completo]="lista.gps !== undefined">
+                      <strong>GPS del bus</strong>
+                      @if (lista.gps !== undefined) {
+                        <span>Última señal · {{ lista.gps | date:'dd/MM, HH:mm':'-0600' }}</span>
+                      } @else if (!lista.chofer) {
+                        <span>{{ lista.bus ? 'Pendiente de chofer' : 'Pendiente de bus' }}</span>
+                      } @else if (senalesEstado === 'lista') {
+                        <span>Sin señal en los últimos 14 días</span>
+                        <span>Pedile al chofer que inicie una ruta desde la app.</span>
+                      } @else {
+                        <span>{{ senalesEstado === 'error' ? 'Sin verificar' : 'Verificando…' }}</span>
+                      }
+                    </li>
+                  </ul>
+                </details>
+              }
+            </article>
             <div class="empty-state" *ngIf="rutas.length===0">
               <ion-icon name="git-branch-outline"></ion-icon>
               <strong>Todavía no tenés rutas</strong>

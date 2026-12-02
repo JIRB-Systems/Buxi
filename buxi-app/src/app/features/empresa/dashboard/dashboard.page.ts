@@ -11,7 +11,7 @@ import * as maplibregl from 'maplibre-gl';
 import { RealtimeChannel } from '@supabase/supabase-js';
 import { environment } from '../../../../environments/environment';
 import { SupabaseService } from '../../../core/services/supabase.service';
-import { AdminEmpresaService, InformeEmpresa, PasajerosABordo, PuntualidadRuta } from '../../../core/services/admin-empresa.service';
+import { AdminEmpresaService, DatosRuta, InformeEmpresa, PasajerosABordo, PuntualidadRuta } from '../../../core/services/admin-empresa.service';
 import { FeaturesService } from '../../../core/services/features.service';
 import { UserProfile } from '../../../core/models/user-profile.model';
 import { Bus, Ruta, Parada, BusLocation, Empresa } from '../../../core/models/transport.model';
@@ -20,6 +20,7 @@ import { RutaFormComponent } from './ruta-form.component';
 import { HorariosFormComponent } from './horarios-form.component';
 import { ReporteFormComponent } from './reporte-form.component';
 import { NotificacionFormComponent } from './notificacion-form.component';
+import { evaluarPreparacionRuta, PreparacionRuta } from './preparacion-ruta';
 import { createMap, htmlMarkerEl, animateMarkerTo } from '../../../core/utils/maplibre';
 import { descargarFacturaPDF } from '../../../core/utils/factura-pdf';
 import { descargarReporteMensualPDF } from '../../../core/utils/reporte-mensual-pdf';
@@ -587,26 +588,41 @@ export class EmpresaDashboardPage implements OnInit, OnDestroy {
   trackBus = (_: number, b: Bus) => b.id;
 
   private async cargarSenales() {
+    const consulta = ++this.consultaSenales;
     const ids = this.buses.map(b => b.id);
-    const locs = await this.admin.getUltimasSenales(ids);
-    const nuevas: Record<string, Senal> = {};
-    for (const l of locs) {
-      const ts = Date.parse(l.timestamp);
-      if (isNaN(ts)) continue;
-      nuevas[l.bus_id] = { ts, kmh: l.velocidad || 0, lat: l.latitud, lng: l.longitud };
+    try {
+      const locs = await this.admin.getUltimasSenales(ids);
+      if (consulta !== this.consultaSenales) return;
+      const nuevas: Record<string, Senal> = {};
+      for (const l of locs) {
+        const ts = Date.parse(l.timestamp);
+        if (isNaN(ts)) continue;
+        nuevas[l.bus_id] = { ts, kmh: l.velocidad || 0, lat: l.latitud, lng: l.longitud };
+      }
+      // Conservar los puntos más nuevos que ya llegaron por Realtime.
+      for (const id of ids) {
+        const s = this.senales[id];
+        if (s && (!nuevas[id] || nuevas[id].ts < s.ts)) nuevas[id] = s;
+      }
+      this.senales = nuevas;
+      this.senalesEstado = 'lista';
+    } catch (e) {
+      if (consulta !== this.consultaSenales) return;
+      this.senalesEstado = 'error';
+      logError('Empresa: última señal de los buses', e);
     }
-    // Un punto que llegó por Realtime mientras tanto puede ser más nuevo que
-    // el de la consulta: se queda el más reciente.
-    for (const [id, s] of Object.entries(this.senales)) {
-      if (ids.includes(id) && (!nuevas[id] || nuevas[id].ts < s.ts)) nuevas[id] = s;
-    }
-    this.senales = nuevas;
+    this.actualizarPreparacionRutas();
   }
 
   private registrarSenal(loc: BusLocation) {
-    if (!this.buses.some(b => b.id === loc.bus_id)) return;
-    const ts = Date.parse(loc.timestamp) || Date.now();
+    const bus = this.buses.find(b => b.id === loc.bus_id);
+    if (!bus) return;
+    const ts = Date.parse(loc.timestamp);
+    if (!Number.isFinite(ts) || this.senales[loc.bus_id]?.ts >= ts) return;
     this.senales = { ...this.senales, [loc.bus_id]: { ts, kmh: loc.velocidad || 0, lat: loc.latitud, lng: loc.longitud } };
+    if (this.activeTab === 'rutas' && bus.ruta_id) {
+      this.preparacionRutas[bus.ruta_id] = this.evaluarPreparacion(bus.ruta_id);
+    }
   }
 
   private diaLocal(d: Date): string {
@@ -1147,13 +1163,13 @@ export class EmpresaDashboardPage implements OnInit, OnDestroy {
     // Aparte: si falla, el indicador queda en "—" y nada más.
     this.admin.getPuntualidad(30).then(p => this.puntualidadRutas = p)
       .catch(e => logError('cargar la puntualidad', e));
-    // Dependen de las rutas y los buses recién cargados. Ninguna de las dos
-    // debe tumbar el panel si falla.
+    // Estas consultas dependen de las rutas y los buses recién cargados.
     await Promise.all([
       this.admin.getCalificacionesDeRutas(rutas.map(r => r.id))
         .then(c => this.calificaciones = c)
         .catch(e => logError('Empresa: calificaciones', e)),
-      this.cargarSenales().catch(e => logError('Empresa: última señal de los buses', e)),
+      this.cargarSenales(),
+      this.activeTab === 'rutas' ? this.cargarPreparacionRutas() : undefined,
     ]);
     this.armarAtencion();
   }
@@ -1462,6 +1478,7 @@ export class EmpresaDashboardPage implements OnInit, OnDestroy {
     if (tab === 'horarios') {
       this.loadHorariosResumen();
     }
+    if (tab === 'rutas') this.cargarPreparacionRutas();
     if (tab === 'gtfs') this.cargarEstadoGtfs();
     if (tab === 'informes') this.cargarInforme();
     if (tab === 'personalizacion') {
@@ -1814,18 +1831,6 @@ export class EmpresaDashboardPage implements OnInit, OnDestroy {
 
     this.clearRutaLayers();
     this.drawEmergencyMarkers(map);
-
-    // Subscribe to realtime
-    if (!this.realtimeChannel) {
-      const sb = supabaseClient();
-      this.realtimeChannel = sb.channel('emp-live')
-        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'bus_locations' }, (payload) => {
-          const loc = payload.new as BusLocation;
-          this.registrarSenal(loc);
-          this.pintarFlota();
-        })
-        .subscribe();
-    }
 
     // El estado de cada bus cambia con el tiempo aunque no llegue un punto
     // nuevo (un bus deja de transmitir): se repinta cada 10 s.
@@ -2468,6 +2473,47 @@ export class EmpresaDashboardPage implements OnInit, OnDestroy {
   get activeRoutesCount(): number { return this.rutas.filter(r => r.estado === 'activa').length; }
 
   // ---- RUTAS ----
+  preparacionRutas: Record<string, PreparacionRuta> = {};
+  cargandoPreparacion = false;
+  errorPreparacion = false;
+  senalesEstado: 'cargando' | 'lista' | 'error' = 'cargando';
+  private datosPreparacion: Record<string, DatosRuta> = {};
+  private consultaPreparacion = 0;
+  private consultaSenales = 0;
+  trackRuta = (_: number, r: Ruta) => r.id;
+
+  private evaluarPreparacion(rutaId: string) {
+    return evaluarPreparacionRuta(rutaId, this.datosPreparacion[rutaId], this.buses, this.choferes, this.senales);
+  }
+
+  private actualizarPreparacionRutas() {
+    if (this.activeTab !== 'rutas') return;
+    this.preparacionRutas = Object.fromEntries(this.rutas.map(r => [r.id, this.evaluarPreparacion(r.id)]));
+  }
+
+  async cargarPreparacionRutas() {
+    const consulta = ++this.consultaPreparacion;
+    this.cargandoPreparacion = true;
+    this.errorPreparacion = false;
+    this.actualizarPreparacionRutas();
+    try {
+      const datos = await this.admin.getEstadoGtfs(this.rutas.map(r => r.id));
+      if (consulta !== this.consultaPreparacion) return;
+      this.datosPreparacion = datos;
+    } catch (e) {
+      if (consulta !== this.consultaPreparacion) return;
+      this.datosPreparacion = {};
+      this.errorPreparacion = true;
+      logError('Empresa: preparación de rutas', e);
+    }
+    this.cargandoPreparacion = false;
+    this.actualizarPreparacionRutas();
+  }
+
+  actualizarPreparacion() {
+    return Promise.all([this.cargarPreparacionRutas(), this.cargarSenales()]);
+  }
+
   async addRuta() {
     const modal = await this.modalCtrl.create({ component: RutaFormComponent });
     await modal.present();
@@ -2529,6 +2575,7 @@ export class EmpresaDashboardPage implements OnInit, OnDestroy {
     const modal = await this.modalCtrl.create({ component: HorariosFormComponent, componentProps: { ruta: r } });
     await modal.present();
     await modal.onDidDismiss();
+    if (this.activeTab === 'rutas') this.cargarPreparacionRutas();
     try {
       const salidas = await this.admin.getHorarioSalidas(r.id);
       this.horariosResumen[r.id] = salidas.length;
@@ -2971,6 +3018,12 @@ export class EmpresaDashboardPage implements OnInit, OnDestroy {
   private iniciarDatosEnVivo() {
     if (this.liveChannel) return;
     const sb = supabaseClient();
+    this.realtimeChannel = sb.channel('emp-live')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'bus_locations' }, (payload) => {
+        this.registrarSenal(payload.new as BusLocation);
+        this.pintarFlota();
+      })
+      .subscribe();
     this.liveChannel = suscribirCambios(
       sb.channel('emp-datos'),
       ['reportes_bugs', 'boletos', 'buses', 'rutas', 'paradas', 'viajes',
