@@ -4,17 +4,6 @@ import { Router } from '@angular/router';
 import { LoadingController, ToastController } from '@ionic/angular';
 import { environment } from '../../../../environments/environment';
 
-// Lo mínimo de la API de Cloudflare Turnstile que se usa acá.
-interface Turnstile {
-  render(el: HTMLElement, opciones: Record<string, unknown>): string;
-  reset(id?: string): void;
-  remove(id?: string): void;
-}
-
-declare global {
-  interface Window { turnstile?: Turnstile; }
-}
-
 const TURNSTILE_SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 const LOGO_MAX = 2 * 1024 * 1024;
 const LOGO_TIPOS = ['image/png', 'image/jpeg', 'image/webp'];

@@ -1,10 +1,13 @@
-import { Component, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, ViewChild } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ToastController } from '@ionic/angular';
 import { SupabaseService } from '../../../core/services/supabase.service';
 import { CaptchaComponent } from '../../../shared/captcha/captcha.component';
+import { MENSAJE_CAPTCHA } from '../../../shared/captcha/error-captcha';
 import { environment } from '../../../../environments/environment';
+
+const FALTA_CAPTCHA = 'Falta la verificación de seguridad: si aparece la casilla de Cloudflare, marcala y probá de nuevo.';
 
 @Component({
   selector: 'app-login',
@@ -31,13 +34,16 @@ export class LoginPage {
   // Captcha de Turnstile (solo si hay clave configurada; ver shared/captcha).
   @ViewChild(CaptchaComponent) captcha?: CaptchaComponent;
   captchaToken: string | null = null;
+  captchaVisible = false;
   private readonly conCaptcha = !!environment.turnstileSiteKey;
+  private vista = 0;
 
   constructor(
     private fb: FormBuilder,
     private supabase: SupabaseService,
     private router: Router,
     private toastCtrl: ToastController,
+    private cambios: ChangeDetectorRef,
   ) {
     this.loginForm = this.fb.group({
       email: ['', [Validators.required, Validators.email]],
@@ -48,11 +54,38 @@ export class LoginPage {
     this.loginForm.valueChanges.subscribe(() => { if (this.errorLogin) this.errorLogin = null; });
   }
 
-  // Llegó (o venció) el token del captcha. Si el aviso era que faltaba, ya
-  // no aplica.
+  // Ionic puede conservar el login en el DOM. Cada visita monta un widget nuevo.
+  ionViewDidEnter() {
+    this.captchaVisible = true;
+  }
+
+  ionViewWillLeave() {
+    this.vista++;
+    this.captchaVisible = false;
+    this.captchaToken = null;
+    this.errorLogin = null;
+    this.entrando = false;
+    this.reenviando = false;
+    // Quitá el widget antes de que Ionic desacople la vista de Angular.
+    this.cambios.detectChanges();
+  }
+
   alToken(t: string | null) {
+    if (!this.captchaVisible) return;
     this.captchaToken = t;
-    if (t && this.errorLogin?.startsWith('Falta la verificación')) this.errorLogin = null;
+    if (t && (this.errorLogin === FALTA_CAPTCHA || this.errorLogin === MENSAJE_CAPTCHA)) this.errorLogin = null;
+  }
+
+  private async esperarCaptcha(vista: number): Promise<boolean> {
+    if (!this.conCaptcha) return true;
+    // Si Cloudflare sigue verificando al tocar el botón, dale hasta 8 segundos.
+    for (let i = 0; i < 40 && vista === this.vista && !this.captchaToken && !this.captcha?.fallo; i++) {
+      await new Promise(resolve => setTimeout(resolve, 200));
+    }
+    if (vista !== this.vista) return false;
+    if (this.captchaToken) return true;
+    this.errorLogin = this.captcha?.fallo ? MENSAJE_CAPTCHA : FALTA_CAPTCHA;
+    return false;
   }
 
   togglePassword() {
@@ -65,34 +98,24 @@ export class LoginPage {
       return;
     }
 
-    if (this.entrando) return;
+    if (!this.captchaVisible || this.entrando || this.reenviando) return;
     this.entrando = true;
     this.errorLogin = null;
-
-    // Después de cada intento el recuadro de Cloudflare se vuelve a verificar
-    // ("Verificando…", un par de segundos). Si se toca "Iniciar sesión" justo
-    // ahí, se espera el token en vez de cortar con un aviso: antes el aviso
-    // "Falta la verificación" quedaba en pantalla aunque al segundo el
-    // recuadro dijera "¡Operación exitosa!".
-    if (this.conCaptcha && !this.captchaToken && !this.captcha?.fallo) {
-      for (let i = 0; i < 40 && !this.captchaToken && !this.captcha?.fallo; i++) {
-        await new Promise(r => setTimeout(r, 200));
-      }
-      if (!this.captchaToken && !this.captcha?.fallo) {
-        this.entrando = false;
-        this.errorLogin = 'Falta la verificación de seguridad: si aparece la casilla de Cloudflare, marcala y probá de nuevo.';
-        return;
-      }
-    }
+    const vista = this.vista;
+    const { email, password } = this.loginForm.value;
+    let enviado = false;
 
     try {
-      const { email, password } = this.loginForm.value;
+      if (!(await this.esperarCaptcha(vista)) || vista !== this.vista) return;
+      enviado = true;
       await this.supabase.signIn(email, password, this.captchaToken);
+      if (vista !== this.vista) return;
 
       let profile = null;
       try {
         profile = await this.supabase.getProfile();
       } catch {}
+      if (vista !== this.vista) return;
 
       if (profile) {
         this.navigateByRole(profile.rol);
@@ -100,8 +123,9 @@ export class LoginPage {
         this.router.navigate(['/passenger/map'], { replaceUrl: true });
       }
     } catch (error: any) {
+      if (vista !== this.vista) return;
       if (error?.message?.includes('Email not confirmed')) {
-        this.sinConfirmar = this.loginForm.value.email.trim();
+        this.sinConfirmar = email.trim();
         this.reenviado = false;
         return;
       }
@@ -110,9 +134,10 @@ export class LoginPage {
       console.warn('[buxi] login rechazado:', error?.code || error?.status || '', error?.message || error);
       this.errorLogin = this.getErrorMessage(error);
     } finally {
-      this.entrando = false;
-      // El token ya se usó: para el próximo intento hace falta otro.
-      this.captcha?.reiniciar();
+      if (vista === this.vista) {
+        this.entrando = false;
+        if (enviado) this.captcha?.reiniciar();
+      }
     }
   }
 
@@ -141,22 +166,31 @@ export class LoginPage {
   }
 
   async reenviarConfirmacion() {
-    if (!this.sinConfirmar || this.reenviando) return;
+    if (!this.captchaVisible || !this.sinConfirmar || this.reenviando || this.entrando) return;
+    const email = this.sinConfirmar;
+    const vista = this.vista;
+    let enviado = false;
     this.reenviando = true;
+    this.errorLogin = null;
     try {
-      await this.supabase.reenviarConfirmacion(this.sinConfirmar, this.captchaToken);
-      this.captcha?.reiniciar();
-      this.reenviado = true;
+      if (!(await this.esperarCaptcha(vista)) || vista !== this.vista) return;
+      enviado = true;
+      await this.supabase.reenviarConfirmacion(email, this.captchaToken);
+      if (vista === this.vista) this.reenviado = true;
     } catch (e: any) {
+      if (vista !== this.vista) return;
       const toast = await this.toastCtrl.create({
         message: /rate|seconds/i.test(e?.message || '')
           ? 'Ya te lo mandamos hace poco. Esperá un minuto y probá de nuevo.'
           : 'No se pudo reenviar. Probá de nuevo.',
         duration: 3000, color: 'danger', position: 'top',
       });
-      await toast.present();
+      if (vista === this.vista) await toast.present();
     } finally {
-      this.reenviando = false;
+      if (vista === this.vista) {
+        this.reenviando = false;
+        if (enviado) this.captcha?.reiniciar();
+      }
     }
   }
 

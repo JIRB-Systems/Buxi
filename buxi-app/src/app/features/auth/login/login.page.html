@@ -37,7 +37,7 @@
         <div class="auth-aviso" role="alert" *ngIf="sinConfirmar">
           <ng-container *ngIf="!reenviado; else listo">
             <span>Todavía no confirmaste <strong>{{ sinConfirmar }}</strong>. Abrí el enlace que te mandamos al crear la cuenta.</span>
-            <ion-button class="auth-btn auth-btn--ghost" (click)="reenviarConfirmacion()" [disabled]="reenviando">
+            <ion-button class="auth-btn auth-btn--ghost" (click)="reenviarConfirmacion()" [disabled]="reenviando || entrando">
               {{ reenviando ? 'Enviando…' : 'Reenviar el correo' }}
             </ion-button>
           </ng-container>
@@ -52,7 +52,7 @@
 
         <!-- El error queda junto al botón hasta que se corrige: un cartel arriba
              que se va solo tapaba el logo y no daba tiempo a leerlo. -->
-        <app-captcha accion="login" (token)="alToken($event)"></app-captcha>
+        <app-captcha *ngIf="captchaVisible" accion="login" (token)="alToken($event)"></app-captcha>
 
         <div class="auth-aviso auth-aviso--error" role="alert" *ngIf="errorLogin">
           <span>{{ errorLogin }}</span>
@@ -60,7 +60,7 @@
 
         <!-- Siempre activo: si falta algo, al tocarlo se marcan los campos con
              su error. Mientras entra, el mismo botón muestra que está cargando. -->
-        <ion-button type="submit" class="auth-btn" [disabled]="entrando" [attr.aria-busy]="entrando">
+        <ion-button type="submit" class="auth-btn" [disabled]="entrando || reenviando" [attr.aria-busy]="entrando">
           <ion-spinner *ngIf="entrando" name="crescent" aria-hidden="true"></ion-spinner>
           {{ entrando ? 'Entrando…' : 'Iniciar sesión' }}
         </ion-button>

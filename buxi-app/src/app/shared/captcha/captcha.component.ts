@@ -15,6 +15,7 @@ import { environment } from '../../../environments/environment';
 //   2) recién después, activar el captcha en Supabase con la clave secreta.
 
 interface Turnstile {
+  ready(callback: () => void): void;
   render(el: HTMLElement, opciones: Record<string, unknown>): string;
   reset(id?: string): void;
   remove(id?: string): void;
@@ -24,6 +25,30 @@ declare global {
 }
 
 const TURNSTILE_SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+let cargaTurnstile: Promise<Turnstile> | undefined;
+
+function obtenerTurnstile(): Promise<Turnstile> {
+  if (window.turnstile) return Promise.resolve(window.turnstile);
+
+  return cargaTurnstile ??= new Promise<Turnstile>((resolve, reject) => {
+    const existente = document.querySelector<HTMLScriptElement>(`script[src="${TURNSTILE_SCRIPT}"]`);
+    const script = existente ?? document.createElement('script');
+    const fallar = () => {
+      script.remove();
+      reject(new Error('No se pudo cargar Turnstile.'));
+    };
+    script.addEventListener('load', () => window.turnstile ? resolve(window.turnstile) : fallar(), { once: true });
+    script.addEventListener('error', fallar, { once: true });
+    if (!existente) {
+      script.src = TURNSTILE_SCRIPT;
+      script.async = true;
+      document.head.appendChild(script);
+    }
+  }).catch(error => {
+    cargaTurnstile = undefined;
+    throw error;
+  });
+}
 
 @Component({
   selector: 'app-captcha',
@@ -51,19 +76,19 @@ export class CaptchaComponent implements AfterViewInit, OnDestroy {
   readonly activo = !!environment.turnstileSiteKey;
   error = false;
 
-  /** Si el widget no pudo cargar (red, bloqueador, dominio no habilitado), la
-      pantalla no se traba esperando un token que nunca va a llegar: se manda
-      igual y el servidor decide. Con el captcha apagado en Supabase, entra. */
+  /** El widget no pudo cargar o verificar. */
   get fallo(): boolean { return this.error; }
   private id: string | null = null;
+  private destruido = false;
 
   constructor(private zone: NgZone) {}
 
   ngAfterViewInit(): void {
-    if (this.activo) this.cargar();
+    if (this.activo) void this.cargar();
   }
 
   ngOnDestroy(): void {
+    this.destruido = true;
     if (this.id && window.turnstile) window.turnstile.remove(this.id);
   }
 
@@ -73,32 +98,37 @@ export class CaptchaComponent implements AfterViewInit, OnDestroy {
     if (this.id && window.turnstile) window.turnstile.reset(this.id);
   }
 
-  private cargar(): void {
-    if (window.turnstile) { this.dibujar(); return; }
-    let script = document.querySelector<HTMLScriptElement>(`script[src="${TURNSTILE_SCRIPT}"]`);
-    if (!script) {
-      script = document.createElement('script');
-      script.src = TURNSTILE_SCRIPT;
-      script.async = true;
-      script.defer = true;
-      document.head.appendChild(script);
+  private async cargar(): Promise<void> {
+    try {
+      const turnstile = await obtenerTurnstile();
+      await new Promise<void>(resolve => turnstile.ready(resolve));
+      if (!this.destruido) this.dibujar(turnstile);
+    } catch {
+      this.publicar(null, true);
     }
-    script.addEventListener('load', () => this.dibujar());
-    script.addEventListener('error', () => this.zone.run(() => { this.error = true; }));
   }
 
-  private dibujar(): void {
+  private dibujar(turnstile: Turnstile): void {
     const el = this.caja?.nativeElement;
-    if (!el || !window.turnstile || this.id) return;
-    this.id = window.turnstile.render(el, {
+    if (!el) return;
+    this.id = turnstile.render(el, {
       sitekey: environment.turnstileSiteKey,
       action: this.accion,
       theme: 'dark',
       language: 'es',
       // Los callbacks llegan desde fuera de Angular.
-      callback: (t: string) => this.zone.run(() => { this.error = false; this.token.emit(t); }),
-      'expired-callback': () => this.zone.run(() => this.token.emit(null)),
-      'error-callback': () => this.zone.run(() => { this.error = true; this.token.emit(null); }),
+      callback: (t: string) => this.publicar(t),
+      'expired-callback': () => this.publicar(null),
+      'timeout-callback': () => this.publicar(null),
+      'error-callback': () => this.publicar(null, true),
+    });
+  }
+
+  private publicar(token: string | null, error = false): void {
+    if (this.destruido) return;
+    this.zone.run(() => {
+      this.error = error;
+      this.token.emit(token);
     });
   }
 }
