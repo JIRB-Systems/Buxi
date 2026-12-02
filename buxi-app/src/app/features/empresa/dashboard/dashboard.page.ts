@@ -1793,12 +1793,11 @@ export class EmpresaDashboardPage implements OnInit, OnDestroy {
       container: elId,
       center: focus ? [focus[1], focus[0]] : [-84.0907, 9.9281],
       zoom: focus ? 15 : 11,
-      // Mismo estilo "rico" que el mapa de pasajero (edificios 3D, relieve,
-      // cielo, íconos de POI) en vez del `dataviz-dark` plano: la empresa
-      // quiere reconocer el mismo mapa, no una versión "pelada" de panel.
+      // Mismo estilo que el mapa de pasajero (calles, íconos de POI) en vez
+      // del `dataviz-dark` pelado, pero en 2D: el relieve y los edificios en
+      // 3D eran lo más pesado de bajar y de dibujar, y con varios buses en
+      // vivo el panel se trababa.
       style: 'streets-v2-dark',
-      threeD: true,
-      pitch: 50,
       // La vista mini vive dentro de una página con scroll: sin gestos
       // cooperativos la rueda hace zoom en vez de bajar la página.
       cooperativeGestures: !isFull,
