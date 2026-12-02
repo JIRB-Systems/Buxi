@@ -359,13 +359,11 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy, ViewWillEnter,
   // Panel aparte: el avatar abre IDENTIDAD (datos, favoritos, sesion) y el
   // dock abre AJUSTES (preferencias). Antes ambos abrian el mismo panel.
   settingsPanelOpen = false;
-  // Arranca en 2D: el relieve y los edificios en 3D son lo más pesado de
-  // bajar y de dibujar, y el mapa abre bastante más rápido sin ellos. Quien
-  // prefiere el 3D lo prende con el botón o en Ajustes, y queda recordado en
-  // este teléfono (como el tipo de mapa).
-  is3D = (() => {
-    try { return localStorage.getItem('buxci.vista3d.v1') === '1'; } catch { return false; }
-  })();
+  // Arranca siempre en 2D: el relieve y los edificios en 3D son lo más pesado
+  // de bajar y de dibujar, y el mapa abre bastante más rápido sin ellos. Quien
+  // quiere el 3D lo prende con el botón o en Ajustes mientras usa el mapa; no
+  // se recuerda, para que la próxima vez vuelva a abrir liviano.
+  is3D = false;
   profile: UserProfile | null = null;
   private navIdleTimer: any = null;
   private initialCenter: [number, number] = [-84.0907, 9.9281];
@@ -3027,10 +3025,9 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy, ViewWillEnter,
 
   toggle3D() {
     this.is3D = !this.is3D;
-    try { localStorage.setItem('buxci.vista3d.v1', this.is3D ? '1' : '0'); } catch {}
     // El relieve y los edificios se cargan recién acá, la primera vez que se pide.
     // Si el estilo del mapa no cargó (sin red, clave rechazada), MapLibre no
-    // deja agregar fuentes: la preferencia queda guardada igual y no se rompe.
+    // deja agregar fuentes: el botón cambia igual y no se rompe.
     if (!this.mapReady) return;
     try { set3DEnabled(this.map, this.is3D, this.darkMode); } catch (e) { logError('cambiar la vista 3D', e); }
     // El bus cambia de dibujo: parado en 3D, visto desde arriba en 2D.

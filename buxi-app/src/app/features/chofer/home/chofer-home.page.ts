@@ -43,12 +43,11 @@ export class ChoferHomePage implements OnInit, OnDestroy {
   tracking = false;
   loading = true;
 
-  // Arranca en 2D, igual que el mapa del pasajero: abre más rápido sin el
-  // relieve ni los edificios. El 3D se prende con el botón y queda recordado
-  // en el teléfono (la misma preferencia que la del pasajero).
-  is3D = (() => {
-    try { return localStorage.getItem('buxci.vista3d.v1') === '1'; } catch { return false; }
-  })();
+  // Arranca siempre en 2D, igual que el mapa del pasajero: abre más rápido
+  // sin el relieve ni los edificios. El 3D se prende con el botón y dura lo
+  // que dura la pantalla abierta; no se recuerda, para que la próxima vez
+  // vuelva a abrir liviano.
+  is3D = false;
   profilePanelOpen = false;
   editingProfile = false;
   editName = '';
@@ -1527,9 +1526,8 @@ export class ChoferHomePage implements OnInit, OnDestroy {
       return;
     }
     this.is3D = !this.is3D;
-    try { localStorage.setItem('buxci.vista3d.v1', this.is3D ? '1' : '0'); } catch {}
     // Sin estilo cargado (sin red, clave rechazada) MapLibre no deja tocar
-    // capas: la preferencia queda guardada igual y no se rompe nada.
+    // capas: el botón cambia igual y no se rompe nada.
     if (!this.map) return;
     try { set3DEnabled(this.map, this.is3D, true); } catch (e) { logError('chofer: cambiar la vista 3D', e); }
     // Los edificios con volumen nacen al prender el 3D: también apagados.

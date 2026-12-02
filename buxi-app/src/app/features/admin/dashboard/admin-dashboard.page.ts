@@ -792,15 +792,15 @@ export class AdminDashboardPage implements OnInit, OnDestroy {
     await this.waitForRealSize(el);
     if (token !== this.mapInitToken) return;
 
-    // Mismo estilo "rico" (edificios 3D, relieve, cielo, POIs) que el mapa
-    // de pasajero y el dashboard de empresa, en vez del dataviz-dark plano.
+    // Mismo estilo que el mapa de pasajero y el panel de empresa. Arranca en
+    // 2D: el relieve y los edificios en 3D son lo más pesado de bajar y de
+    // dibujar, y el panel abre mucho más rápido sin ellos. El botón "Ver en
+    // 3D" los prende cuando hacen falta.
     const map = await createMap({
       container: elementId,
       center: [-84.0907, 9.9281],
       zoom: 10,
       style: 'streets-v2-dark',
-      threeD: true,
-      pitch: 50,
       // El mapa vive dentro de una página con scroll: sin gestos
       // cooperativos la rueda hace zoom en vez de bajar la página.
       cooperativeGestures: true,
@@ -815,10 +815,9 @@ export class AdminDashboardPage implements OnInit, OnDestroy {
     // corresponde a la pestana que el usuario esta mirando.
     if (token !== this.mapInitToken) { try { map.remove(); } catch {} return; }
     this.adminMap = map;
-    // createMap siempre entrega el mapa en 3D, asi que el estado del boton
-    // arranca acordado con lo que se ve, incluso al recrear el mapa al
-    // cambiar de pestana.
-    this.is3D = true;
+    // El mapa nace en 2D, asi que el estado del boton arranca acordado con lo
+    // que se ve, incluso al recrear el mapa al cambiar de pestana.
+    this.is3D = false;
     // Con brújula: girado el mapa con dos dedos, un toque lo vuelve al norte.
     map.addControl(new maplibregl.NavigationControl({ showCompass: true, visualizePitch: true }), 'top-right');
 
@@ -966,10 +965,9 @@ export class AdminDashboardPage implements OnInit, OnDestroy {
 
   // ---- CAPA DE CALOR DE ANOMALÍAS ----
 
-  // El mapa nace en 3D (threeD: true en initAdminMap) pero no habia forma de
-  // volver a 2D: el relieve y los edificios estorban para leer posiciones a
-  // escala de pais, que es como se usa esta pantalla.
-  is3D = true;
+  // El mapa nace en 2D (más liviano); el botón prende el relieve y los
+  // edificios cuando hacen falta.
+  is3D = false;
 
 
   // Pantalla completa al estilo de un video: el boton vive en una esquina del
