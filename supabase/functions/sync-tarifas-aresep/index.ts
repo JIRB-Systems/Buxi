@@ -14,6 +14,7 @@
 // toca nada: es preferible una tarifa de hace una semana a ninguna.
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { prepararTarifas } from "./tarifas.ts";
 
 const FUENTE =
   "https://datos.aresep.go.cr/ws.datosabiertos/Services/IT/PliegoTarifario.svc/ObtenerPliegoTarifarioAutobus/0";
@@ -50,37 +51,6 @@ async function esJirb(req: Request): Promise<boolean> {
   return perfil?.rol === "admin_jirb";
 }
 
-const texto = (v: unknown) => (typeof v === "string" ? v.trim() : "");
-function numero(v: unknown): number | null {
-  const n = Number(v);
-  return Number.isFinite(n) ? n : null;
-}
-const fecha = (v: unknown) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null);
-
-type Fila = Record<string, unknown>;
-
-function convertir(r: Fila, ahora: string) {
-  const codigo = texto(r.codigoFraccionamiento);
-  const tarifa = numero(r.tarifaRegular);
-  if (!codigo || tarifa === null || !texto(r.codigoRuta)) return null;
-  return {
-    codigo_fraccionamiento: codigo,
-    codigo_ruta: texto(r.codigoRuta),
-    nombre_ruta: texto(r.nombreRuta),
-    codigo_ramal: texto(r.codigoRamal) || null,
-    nombre_ramal: texto(r.nombreRamal) || null,
-    nombre_fraccionamiento: texto(r.nombreFraccionamiento) || texto(r.nombreRamal),
-    km: numero(r.promedioKmViaje),
-    tarifa_regular: tarifa,
-    tarifa_adulto_mayor: numero(r.tarifaAdultoMayor),
-    resolucion: texto(r.resolucion) || null,
-    fecha_vigencia: fecha(r.fechaVigencia),
-    operadores: texto(r.operadores) || null,
-    vigente: true,
-    actualizado_at: ahora,
-  };
-}
-
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
   if (req.method !== "POST") return responder(405, { error: "Método no permitido." });
@@ -99,7 +69,7 @@ Deno.serve(async (req: Request) => {
     return responder(502, { error: mensaje });
   };
 
-  let filas: Fila[];
+  let filas: unknown[];
   try {
     const res = await fetch(FUENTE, {
       headers: { "User-Agent": "Buxci/1.0 (app.buxci.com)" },
@@ -112,10 +82,17 @@ Deno.serve(async (req: Request) => {
     return await fallar(`No se pudo leer ARESEP: ${String(e).slice(0, 200)}`);
   }
 
-  const convertidas = filas.map((r) => convertir(r, ahora)).filter((r) => r !== null);
-  if (convertidas.length < MIN_FILAS) {
-    return await fallar(`ARESEP devolvió ${convertidas.length} tramos; se esperaban más de ${MIN_FILAS}. No se tocó nada.`);
+  let preparadas: ReturnType<typeof prepararTarifas>;
+  try {
+    preparadas = prepararTarifas(filas, ahora);
+  } catch (e) {
+    return await fallar(e instanceof Error ? e.message : String(e));
   }
+  const { tarifas: convertidas, distanciasEnDisputa } = preparadas;
+  if (convertidas.length < MIN_FILAS) {
+    return await fallar(`ARESEP devolvió ${convertidas.length} tramos únicos; se esperaban al menos ${MIN_FILAS}. No se tocaron las tarifas.`);
+  }
+  if (distanciasEnDisputa.length) console.warn("ARESEP: distancias contradictorias", distanciasEnDisputa);
 
   for (let i = 0; i < convertidas.length; i += LOTE) {
     const { error } = await admin.from("tarifas_aresep")
