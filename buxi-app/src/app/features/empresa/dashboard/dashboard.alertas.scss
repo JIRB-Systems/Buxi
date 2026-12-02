@@ -1,0 +1,159 @@
+// ====== ALERTAS ======
+// Una lista de interruptores por tarjeta: el texto a la izquierda, el
+// interruptor a la derecha, y el umbral debajo del texto solo si está prendido.
+
+.alertas { display: flex; flex-direction: column; gap: 14px; }
+
+.al-card { display: flex; flex-direction: column; }
+.al-card h3 { margin: 0; }
+
+.al-fila {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px;
+  border-top: 1px solid var(--bx-line);
+}
+
+.al-txt {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  strong { font-size: 14px; color: var(--bx-text); }
+  > span { font-size: 13px; line-height: 1.45; color: var(--bx-text-2); max-width: 62ch; }
+}
+
+.al-umbral {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--bx-text-2);
+  select {
+    min-height: 34px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--bx-line-strong);
+    background: var(--bx-bg-2);
+    color: var(--bx-text);
+    font-family: var(--bx-font);
+    font-size: 13px;
+    &:focus-visible { outline: 2px solid var(--bx-green-bright); outline-offset: 1px; }
+  }
+}
+
+.al-probar { align-self: flex-start; margin-top: 6px; }
+
+// Interruptor: un botón con role="switch"; aria-checked pinta el estado.
+.al-switch {
+  flex: none;
+  position: relative;
+  width: 44px;
+  height: 26px;
+  margin-top: 2px;
+  padding: 0;
+  border: 1px solid var(--bx-line-strong);
+  border-radius: 999px;
+  background: var(--bx-bg-3);
+  cursor: pointer;
+  transition: background var(--bx-t-fast) var(--bx-ease), border-color var(--bx-t-fast) var(--bx-ease);
+  span {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--bx-text-2);
+    transition: transform var(--bx-t-fast) var(--bx-ease), background var(--bx-t-fast) var(--bx-ease);
+  }
+  &[aria-checked='true'] {
+    background: var(--bx-green);
+    border-color: var(--bx-green);
+    span { transform: translateX(18px); background: #fff; }
+  }
+  &:focus-visible { outline: 2px solid var(--bx-green-bright); outline-offset: 2px; }
+}
+
+.al-siempre {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--bx-text-3);
+}
+
+.al-acciones {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 0;
+  background: var(--bx-bg-0);
+  span { font-size: 13px; }
+}
+
+// ====== API PRIVADA (en «Google Maps y apps») ======
+.api-plan {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 10px 0 0;
+  font-size: 13px;
+}
+
+.api-nueva {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--bx-warning);
+  border-radius: 10px;
+  background: var(--bx-warning-soft);
+  strong { font-size: 13px; color: var(--bx-text); }
+}
+
+.api-claves {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 0;
+    border-top: 1px solid var(--bx-line);
+  }
+}
+
+.api-clave-txt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  strong { font-size: 14px; color: var(--bx-text); overflow-wrap: anywhere; }
+  span { font-size: 12px; }
+}
+
+.api-vacia { margin: 12px 0 0; font-size: 13px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .al-switch, .al-switch span { transition: none; }
+}
+
+@media (max-width: 560px) {
+  .al-fila { padding: 12px 14px; }
+}

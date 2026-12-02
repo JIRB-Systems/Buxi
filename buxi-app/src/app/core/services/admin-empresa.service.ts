@@ -74,6 +74,76 @@ export class AdminEmpresaService {
     return estado;
   }
 
+  // ---- ALERTAS ----
+  // Qué avisos ve la empresa y con qué umbral (ver empresa_alertas). Sin fila
+  // guardada valen los de siempre. Las emergencias no se configuran: siempre avisan.
+  async getConfigAlertas(empresaId: string): Promise<ConfigAlertas> {
+    const { data, error } = await this.supabase
+      .from('empresa_alertas').select('*').eq('empresa_id', empresaId).maybeSingle();
+    if (error) throw error;
+    return { ...ALERTAS_DEFECTO, ...(data || {}) };
+  }
+
+  async guardarConfigAlertas(empresaId: string, c: ConfigAlertas): Promise<void> {
+    const fila = {
+      empresa_id: empresaId,
+      avisar_sin_senal: c.avisar_sin_senal, sin_senal_seg: c.sin_senal_seg,
+      avisar_atraso: c.avisar_atraso, atraso_min: c.atraso_min,
+      avisar_ruta_sin_bus: c.avisar_ruta_sin_bus, avisar_bus_sin_chofer: c.avisar_bus_sin_chofer,
+      avisar_gps: c.avisar_gps, avisar_sin_precio: c.avisar_sin_precio,
+      sonido: c.sonido, updated_at: new Date().toISOString(),
+    };
+    const { data, error } = await this.supabase.from('empresa_alertas').upsert(fila).select('empresa_id');
+    if (error) throw error;
+    // RLS no da error cuando no deja escribir: devuelve cero filas.
+    if (!data?.length) throw new Error('No tenés permiso para cambiar las alertas de esta empresa');
+  }
+
+  // Atraso de salida de cada bus propio con viaje en curso (el mismo cálculo
+  // que ve el pasajero, ver buses_en_vivo).
+  async getAtrasos(empresaId: string): Promise<{ bus_id: string; placa: string; retraso_min: number }[]> {
+    const { data, error } = await this.supabase.rpc('buses_en_vivo', { p_ruta_id: null });
+    if (error) throw error;
+    return ((data || []) as any[])
+      .filter(f => f.empresa_id === empresaId && f.retraso_min != null)
+      .map(f => ({ bus_id: f.bus_id, placa: f.placa, retraso_min: f.retraso_min }));
+  }
+
+  // La empresa contra el promedio de las demás (ver comparativo_sector).
+  async getComparativoSector(desde: string, hasta: string): Promise<ComparativoSector> {
+    const { data, error } = await this.supabase.rpc('comparativo_sector', { p_desde: desde, p_hasta: hasta });
+    if (error) throw error;
+    return data as ComparativoSector;
+  }
+
+  // ---- API PRIVADA (plan Enterprise, ver api_claves y la función api-empresa) ----
+  async tieneApi(): Promise<boolean> {
+    const { data, error } = await this.supabase.rpc('mi_empresa_tiene_api');
+    if (error) throw error;
+    return !!data;
+  }
+
+  async getClavesApi(): Promise<ClaveApi[]> {
+    const { data, error } = await this.supabase
+      .from('api_claves')
+      .select('id, nombre, prefijo, created_at, ultimo_uso, revocada_at')
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    return (data || []) as ClaveApi[];
+  }
+
+  // Devuelve la clave completa: es la única vez que se puede ver.
+  async crearClaveApi(nombre: string): Promise<string> {
+    const { data, error } = await this.supabase.rpc('crear_clave_api', { p_nombre: nombre });
+    if (error) throw error;
+    return (data as { clave: string }).clave;
+  }
+
+  async revocarClaveApi(id: string): Promise<void> {
+    const { error } = await this.supabase.rpc('revocar_clave_api', { p_id: id });
+    if (error) throw error;
+  }
+
   // ---- TARIFAS DE ARESEP ----
   // Busca tramos por código de ruta ("521"), nombre de ruta o nombre de tramo.
   // El texto va dentro de un filtro `or` de PostgREST: se le sacan los
@@ -669,4 +739,48 @@ export interface InformeEmpresa {
   por_dia: { dia: string; completados: number; cancelados: number }[];
   por_ruta: { id: string; nombre: string; color: string | null; completados: number; cancelados: number; horas: number; comparables: number; a_tiempo: number }[];
   por_chofer: { id: string; nombre: string; completados: number; cancelados: number; horas: number; km: number; comparables: number; a_tiempo: number }[];
+}
+
+export interface ConfigAlertas {
+  avisar_sin_senal: boolean;
+  sin_senal_seg: number;
+  avisar_atraso: boolean;
+  atraso_min: number;
+  avisar_ruta_sin_bus: boolean;
+  avisar_bus_sin_chofer: boolean;
+  avisar_gps: boolean;
+  avisar_sin_precio: boolean;
+  sonido: boolean;
+}
+
+// Los mismos defaults que la tabla: lo que el panel hacía antes de que se
+// pudiera configurar.
+export const ALERTAS_DEFECTO: ConfigAlertas = {
+  avisar_sin_senal: true, sin_senal_seg: 45,
+  avisar_atraso: false, atraso_min: 10,
+  avisar_ruta_sin_bus: true, avisar_bus_sin_chofer: true,
+  avisar_gps: true, avisar_sin_precio: true,
+  sonido: false,
+};
+
+export interface ClaveApi {
+  id: string;
+  nombre: string;
+  prefijo: string;
+  created_at: string;
+  ultimo_uso: string | null;
+  revocada_at: string | null;
+}
+
+export interface MetricasSector {
+  viajes_por_bus: number | null;
+  cancelados_pct: number | null;
+  puntualidad_pct: number | null;
+}
+
+export interface ComparativoSector {
+  mia: MetricasSector | null;
+  empresas_comparadas: number;
+  // null cuando hay menos de 3 empresas más con viajes en el período.
+  sector: (MetricasSector & { con_puntualidad: number }) | null;
 }

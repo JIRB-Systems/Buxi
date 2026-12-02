@@ -734,6 +734,28 @@
               </div>
             </section>
 
+            <!-- Frente al sector: contra el promedio de las demás empresas, nunca una por nombre. -->
+            <section class="card inf-card" aria-labelledby="inf-sector-tit" *ngIf="comparativo">
+              <div class="card-header"><h3 id="inf-sector-tit">¿Cómo estamos frente al sector?</h3></div>
+              <p class="inf-hallazgo">{{ hallazgoSector }}</p>
+              <div class="inf-tabla-scroll" *ngIf="filasSector.length">
+                <table class="tabla inf-sector">
+                  <thead><tr><th scope="col">Indicador</th><th scope="col" class="num">Tu empresa</th><th scope="col" class="num">Promedio del sector</th></tr></thead>
+                  <tbody>
+                    <tr *ngFor="let f of filasSector">
+                      <td>{{ f.label }}</td>
+                      <td class="num bx-mono"><span [ngClass]="f.tono ? 'kpi-delta--' + f.tono : ''">{{ f.mia }}</span></td>
+                      <td class="num bx-mono">{{ f.sector }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="inf-aviso">
+                <ion-icon name="information-circle-outline" aria-hidden="true"></ion-icon>
+                <span>El promedio sale de las demás empresas activas en Buxci en el mismo período. Nunca se muestra otra empresa por nombre, y con menos de 3 no se calcula.</span>
+              </div>
+            </section>
+
             <!-- ¿Cuánto trabajamos? -->
             <section class="card inf-card" aria-labelledby="inf-dias-tit">
               <div class="card-header">
@@ -862,6 +884,114 @@
               </div>
             </section>
           </ng-container>
+        </div>
+
+        <!-- ===== ALERTAS (qué avisa el panel y con qué umbral) ===== -->
+        <div *ngIf="activeTab==='alertas'" class="page alertas">
+          <p class="page-hint">Elegí qué avisos ves en «Requiere tu atención» y cuándo saltan. Los cambios valen para todo tu equipo.</p>
+
+          <section class="card al-card" aria-labelledby="al-tit-op">
+            <div class="card-header"><h3 id="al-tit-op">Buses en la calle</h3></div>
+
+            <div class="al-fila al-fija">
+              <div class="al-txt">
+                <strong>Emergencias</strong>
+                <span>Cuando un chofer toca el botón de pánico. Siempre avisa: no se puede apagar.</span>
+              </div>
+              <span class="al-siempre"><ion-icon name="lock-closed-outline" aria-hidden="true"></ion-icon>Siempre</span>
+            </div>
+
+            <div class="al-fila">
+              <div class="al-txt">
+                <strong id="al-senal">Bus sin señal</strong>
+                <span>Un bus en ruta que dejó de mandar su ubicación.</span>
+                <label class="al-umbral" *ngIf="alertasForm.avisar_sin_senal">
+                  Avisar después de
+                  <select [(ngModel)]="alertasForm.sin_senal_seg">
+                    <option *ngFor="let s of OPCIONES_SIN_SENAL" [ngValue]="s">{{ textoSegundos(s) }}</option>
+                  </select>
+                </label>
+              </div>
+              <button type="button" class="al-switch" role="switch" aria-labelledby="al-senal" [attr.aria-checked]="alertasForm.avisar_sin_senal"
+                      (click)="alertasForm.avisar_sin_senal = !alertasForm.avisar_sin_senal"><span></span></button>
+            </div>
+
+            <div class="al-fila">
+              <div class="al-txt">
+                <strong id="al-atraso">Salida atrasada</strong>
+                <span>Un bus que arrancó su viaje tarde contra el horario de su ruta. Necesita los horarios cargados.</span>
+                <label class="al-umbral" *ngIf="alertasForm.avisar_atraso">
+                  Avisar desde
+                  <select [(ngModel)]="alertasForm.atraso_min">
+                    <option *ngFor="let m of OPCIONES_ATRASO" [ngValue]="m">{{ m }} min tarde</option>
+                  </select>
+                </label>
+              </div>
+              <button type="button" class="al-switch" role="switch" aria-labelledby="al-atraso" [attr.aria-checked]="alertasForm.avisar_atraso"
+                      (click)="alertasForm.avisar_atraso = !alertasForm.avisar_atraso"><span></span></button>
+            </div>
+
+            <div class="al-fila">
+              <div class="al-txt">
+                <strong id="al-gps">Saltos raros de GPS</strong>
+                <span>Posiciones imposibles (más de 200 km/h): señal mala o un GPS falseado.</span>
+              </div>
+              <button type="button" class="al-switch" role="switch" aria-labelledby="al-gps" [attr.aria-checked]="alertasForm.avisar_gps"
+                      (click)="alertasForm.avisar_gps = !alertasForm.avisar_gps"><span></span></button>
+            </div>
+          </section>
+
+          <section class="card al-card" aria-labelledby="al-tit-conf">
+            <div class="card-header"><h3 id="al-tit-conf">Configuración de la flota</h3></div>
+
+            <div class="al-fila">
+              <div class="al-txt">
+                <strong id="al-rsb">Ruta sin bus</strong>
+                <span>Una ruta activa sin ningún bus disponible: los pasajeros no ven ninguno.</span>
+              </div>
+              <button type="button" class="al-switch" role="switch" aria-labelledby="al-rsb" [attr.aria-checked]="alertasForm.avisar_ruta_sin_bus"
+                      (click)="alertasForm.avisar_ruta_sin_bus = !alertasForm.avisar_ruta_sin_bus"><span></span></button>
+            </div>
+
+            <div class="al-fila">
+              <div class="al-txt">
+                <strong id="al-bsc">Bus sin chofer</strong>
+                <span>Un bus disponible que nadie puede sacar a ruta desde la app.</span>
+              </div>
+              <button type="button" class="al-switch" role="switch" aria-labelledby="al-bsc" [attr.aria-checked]="alertasForm.avisar_bus_sin_chofer"
+                      (click)="alertasForm.avisar_bus_sin_chofer = !alertasForm.avisar_bus_sin_chofer"><span></span></button>
+            </div>
+
+            <div class="al-fila">
+              <div class="al-txt">
+                <strong id="al-precio">Ruta sin precio</strong>
+                <span>Sin precio, los pasajeros no pueden comprar el boleto en la app.</span>
+              </div>
+              <button type="button" class="al-switch" role="switch" aria-labelledby="al-precio" [attr.aria-checked]="alertasForm.avisar_sin_precio"
+                      (click)="alertasForm.avisar_sin_precio = !alertasForm.avisar_sin_precio"><span></span></button>
+            </div>
+          </section>
+
+          <section class="card al-card" aria-labelledby="al-tit-son">
+            <div class="card-header"><h3 id="al-tit-son">Cómo te avisa</h3></div>
+            <div class="al-fila">
+              <div class="al-txt">
+                <strong id="al-sonido">Sonido</strong>
+                <span>Un pitido corto con cada aviso nuevo mientras el panel está abierto.</span>
+                <button type="button" class="bx-btn bx-btn--ghost bx-btn--sm al-probar" (click)="probarSonido()">Probar sonido</button>
+              </div>
+              <button type="button" class="al-switch" role="switch" aria-labelledby="al-sonido" [attr.aria-checked]="alertasForm.sonido"
+                      (click)="alertasForm.sonido = !alertasForm.sonido"><span></span></button>
+            </div>
+          </section>
+
+          <div class="al-acciones">
+            <span class="muted" *ngIf="alertasCambiadas">Tenés cambios sin guardar</span>
+            <button type="button" class="bx-btn bx-btn--ghost bx-btn--sm" *ngIf="alertasCambiadas" (click)="descartarCambiosAlertas()">Descartar</button>
+            <button type="button" class="bx-btn bx-btn--pri" [disabled]="!alertasCambiadas || guardandoAlertas" (click)="guardarAlertas()">
+              {{ guardandoAlertas ? 'Guardando…' : 'Guardar alertas' }}
+            </button>
+          </div>
         </div>
 
         <!-- ===== REPORTES (soporte: problemas que se le reportan a JIRB) ===== -->
@@ -1027,6 +1157,57 @@
             <p class="gtfs-nota muted">Moovit y Transit leen el mismo formato: mandales estos enlaces. También podés registrarlos en
               <a href="https://mobilitydatabase.org" target="_blank" rel="noopener">MobilityDatabase.org</a>, el catálogo abierto que consultan las apps.
               Por ahora se publica el sentido de ida, y el paso por cada parada se estima a partir de la salida.</p>
+          </div>
+
+          <!-- API privada: buses con chofer, viajes y rutas, con clave. Solo Enterprise. -->
+          <div class="card gtfs-card">
+            <div class="perso-titulo">
+              <strong>API privada para tus sistemas</strong>
+              <span class="muted">Para que otro sistema tuyo (contabilidad, tu web, una hoja de cálculo) lea tus buses con chofer, tus viajes y tus rutas. Lo público ya sale por los enlaces de arriba, sin clave.</span>
+            </div>
+
+            <p class="api-plan muted" *ngIf="apiDisponible === false">
+              Incluida en el plan Enterprise.
+              <button type="button" class="bx-btn bx-btn--ghost bx-btn--sm" (click)="switchTab('planes')">Ver planes</button>
+            </p>
+
+            <ng-container *ngIf="apiDisponible">
+              <div class="api-nueva" *ngIf="claveNueva" role="status">
+                <strong>Copiá tu clave ahora: no se vuelve a mostrar.</strong>
+                <code class="gtfs-url">{{ claveNueva }}</code>
+                <div class="gtfs-acciones">
+                  <button type="button" class="bx-btn bx-btn--pri bx-btn--sm" (click)="copiarEnlace(claveNueva)">Copiar clave</button>
+                  <button type="button" class="bx-btn bx-btn--ghost bx-btn--sm" (click)="claveNueva = null">Ya la guardé</button>
+                </div>
+              </div>
+
+              <ul class="api-claves" *ngIf="clavesActivas.length">
+                <li *ngFor="let c of clavesActivas">
+                  <div class="api-clave-txt">
+                    <strong>{{ c.nombre }}</strong>
+                    <span class="muted"><span class="bx-mono">{{ c.prefijo }}…</span> · {{ usoClave(c) }}</span>
+                  </div>
+                  <button type="button" class="bx-btn bx-btn--ghost bx-btn--sm" (click)="revocarClave(c)">Revocar</button>
+                </li>
+              </ul>
+              <p class="muted api-vacia" *ngIf="!clavesActivas.length && !claveNueva">Todavía no creaste ninguna clave.</p>
+
+              <div class="gtfs-acciones">
+                <button type="button" class="bx-btn bx-btn--sec bx-btn--sm" [disabled]="creandoClave" (click)="crearClave()">
+                  {{ creandoClave ? 'Creando…' : 'Crear una clave' }}
+                </button>
+              </div>
+
+              <div class="gtfs-enlace">
+                <div class="perso-titulo">
+                  <strong>Cómo se usa</strong>
+                  <span class="muted">Mandá la clave en la cabecera <span class="bx-mono">Authorization: Bearer bxk_…</span> a:</span>
+                </div>
+                <code class="gtfs-url">{{ apiUrl }}/buses</code>
+                <code class="gtfs-url">{{ apiUrl }}/viajes?desde=2026-11-01&amp;hasta=2026-11-30</code>
+                <code class="gtfs-url">{{ apiUrl }}/rutas</code>
+              </div>
+            </ng-container>
           </div>
         </div>
 

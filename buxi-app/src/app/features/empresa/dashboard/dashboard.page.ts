@@ -11,7 +11,7 @@ import * as maplibregl from 'maplibre-gl';
 import { RealtimeChannel } from '@supabase/supabase-js';
 import { environment } from '../../../../environments/environment';
 import { SupabaseService } from '../../../core/services/supabase.service';
-import { AdminEmpresaService, InformeEmpresa, PasajerosABordo, PuntualidadRuta } from '../../../core/services/admin-empresa.service';
+import { AdminEmpresaService, InformeEmpresa, PasajerosABordo, PuntualidadRuta, ConfigAlertas, ALERTAS_DEFECTO, ComparativoSector, ClaveApi } from '../../../core/services/admin-empresa.service';
 import { FeaturesService } from '../../../core/services/features.service';
 import { UserProfile } from '../../../core/models/user-profile.model';
 import { Bus, Ruta, Parada, BusLocation, Empresa } from '../../../core/models/transport.model';
@@ -45,7 +45,7 @@ interface Atencion {
 @Component({
   selector: 'app-empresa-dashboard',
   templateUrl: './dashboard.page.html',
-  styleUrls: ['./dashboard.page.scss', '../../../shared/consola/consola.scss', './dashboard.perso.scss', './dashboard.diseno.scss', './dashboard.inicio.scss', './dashboard.flota.scss', './dashboard.buses.scss', './dashboard.informes.scss'],
+  styleUrls: ['./dashboard.page.scss', '../../../shared/consola/consola.scss', './dashboard.perso.scss', './dashboard.diseno.scss', './dashboard.inicio.scss', './dashboard.flota.scss', './dashboard.buses.scss', './dashboard.informes.scss', './dashboard.alertas.scss'],
   standalone: false,
 })
 export class EmpresaDashboardPage implements OnInit, OnDestroy {
@@ -71,6 +71,7 @@ export class EmpresaDashboardPage implements OnInit, OnDestroy {
       { id: 'rutas', icon: 'git-branch-outline', label: 'Rutas' },
       { id: 'horarios', icon: 'time-outline', label: 'Horarios' },
       { id: 'informes', icon: 'bar-chart-outline', label: 'Informes' },
+      { id: 'alertas', icon: 'options-outline', label: 'Alertas' },
     ]},
     { titulo: 'Pasajeros', items: [
       { id: 'notificaciones', icon: 'notifications-outline', label: 'Avisos a pasajeros' },
@@ -485,7 +486,7 @@ export class EmpresaDashboardPage implements OnInit, OnDestroy {
 
     // Un bus en ruta que dejó de transmitir: los pasajeros lo ven desaparecer
     // del mapa. Va justo después de las emergencias porque puede ser una.
-    const sinSenal = this.busesSinSenal();
+    const sinSenal = this.alertas.avisar_sin_senal ? this.busesSinSenal() : [];
     if (sinSenal.length) {
       const b = sinSenal[0];
       const s = this.senales[b.id];
@@ -499,8 +500,23 @@ export class EmpresaDashboardPage implements OnInit, OnDestroy {
       });
     }
 
+    const atrasados = this.alertas.avisar_atraso ? this.atrasados : [];
+    if (atrasados.length) {
+      const a = atrasados[0];
+      lista.push({
+        clave: 'atraso', tipo: 'Salida atrasada',
+        titulo: atrasados.length === 1 ? `${a.placa} salió ${a.retraso_min} min tarde` : `${atrasados.length} buses salieron tarde`,
+        texto: atrasados.length === 1
+          ? `Supera los ${this.alertas.atraso_min} min de atraso que configuraste contra su horario.`
+          : this.listaNatural(atrasados.slice(0, 3).map(x => `${x.placa} (${x.retraso_min} min)`)) + (atrasados.length > 3 ? ' y otros.' : '.'),
+        acciones: [{ texto: 'Ver en el mapa', estilo: 'sec', hacer: () => this.switchTab('mapa') }],
+      });
+    }
+
     const disponible = (b: Bus) => b.estado === 'activo' || b.estado === 'en_ruta';
-    const sinBus =this.rutas.filter(r => r.estado === 'activa' && !this.buses.some(b => b.ruta_id === r.id && disponible(b)));
+    const sinBus = this.alertas.avisar_ruta_sin_bus
+      ? this.rutas.filter(r => r.estado === 'activa' && !this.buses.some(b => b.ruta_id === r.id && disponible(b)))
+      : [];
     if (sinBus.length) {
       const r = sinBus[0];
       const asignados = this.buses.filter(b => b.ruta_id === r.id);
@@ -516,7 +532,7 @@ export class EmpresaDashboardPage implements OnInit, OnDestroy {
       });
     }
 
-    const sinChofer = this.buses.filter(b => disponible(b) && !b.chofer_id);
+    const sinChofer = this.alertas.avisar_bus_sin_chofer ? this.buses.filter(b => disponible(b) && !b.chofer_id) : [];
     if (sinChofer.length) {
       const b = sinChofer[0];
       lista.push({
@@ -531,7 +547,7 @@ export class EmpresaDashboardPage implements OnInit, OnDestroy {
       });
     }
 
-    if (this.anomalias.length) {
+    if (this.alertas.avisar_gps && this.anomalias.length) {
       const a = this.anomalias[0];
       const placa = (a.bus as any)?.placa || 'un bus';
       lista.push({
@@ -542,7 +558,7 @@ export class EmpresaDashboardPage implements OnInit, OnDestroy {
       });
     }
 
-    const sinPrecio = this.rutas.filter(r => r.estado === 'activa' && !r.precio);
+    const sinPrecio = this.alertas.avisar_sin_precio ? this.rutas.filter(r => r.estado === 'activa' && !r.precio) : [];
     if (sinPrecio.length) {
       const r = sinPrecio[0];
       lista.push({
@@ -577,10 +593,120 @@ export class EmpresaDashboardPage implements OnInit, OnDestroy {
     const cambio = nuevos.length > 0 || [...previos].some(id => !actuales.has(id));
     if (!cambio) return;
     this.armarAtencion();
-    if (nuevos.length) {
+    if (nuevos.length && this.alertas.avisar_sin_senal) {
       const placas = this.buses.filter(b => nuevos.includes(b.id)).map(b => b.placa);
-      this.showToast(placas.length === 1 ? `${placas[0]} dejó de transmitir su ubicación` : `${placas.length} buses dejaron de transmitir`, 'warning');
+      this.avisar(placas.length === 1 ? `${placas[0]} dejó de transmitir su ubicación` : `${placas.length} buses dejaron de transmitir`, 'warning');
     }
+  }
+
+  // ---- ALERTAS (configurables, ver empresa_alertas) ----
+  alertas: ConfigAlertas = { ...ALERTAS_DEFECTO };
+  // Lo que se edita en la pestaña Alertas; se aplica al guardar.
+  alertasForm: ConfigAlertas = { ...ALERTAS_DEFECTO };
+  guardandoAlertas = false;
+  atrasados: { bus_id: string; placa: string; retraso_min: number }[] = [];
+  private atrasoTimer: any = null;
+  private atrasadosPrevios: Set<string> | null = null;
+  private emergenciasPrevias: Set<string> | null = null;
+  readonly OPCIONES_SIN_SENAL = [30, 45, 60, 120, 300, 600];
+  readonly OPCIONES_ATRASO = [5, 10, 15, 20, 30];
+
+  get alertasCambiadas(): boolean {
+    return JSON.stringify(this.alertasForm) !== JSON.stringify(this.alertas);
+  }
+
+  textoSegundos(s: number): string {
+    return s < 60 ? `${s} segundos` : s === 60 ? '1 minuto' : `${s / 60} minutos`;
+  }
+
+  async guardarAlertas() {
+    const eid = this.profile?.empresa_id;
+    if (!eid || this.guardandoAlertas) return;
+    this.guardandoAlertas = true;
+    try {
+      await this.admin.guardarConfigAlertas(eid, this.alertasForm);
+      this.alertas = { ...this.alertasForm };
+      this.armarAtencion();
+      this.revisarAtrasos();
+      this.showToast('Alertas guardadas');
+    } catch (e: any) {
+      this.showToast(e?.message || 'No se pudieron guardar las alertas', 'danger');
+    } finally {
+      this.guardandoAlertas = false;
+    }
+  }
+
+  descartarCambiosAlertas() {
+    this.alertasForm = { ...this.alertas };
+  }
+
+  probarSonido() {
+    this.pitido(true);
+  }
+
+  // Corre cada minuto. Solo pide los atrasos si la empresa activó ese aviso.
+  private async revisarAtrasos() {
+    const eid = this.profile?.empresa_id;
+    if (!eid || !this.alertas.avisar_atraso) {
+      if (this.atrasados.length) { this.atrasados = []; this.armarAtencion(); }
+      this.atrasadosPrevios = null;
+      return;
+    }
+    try {
+      const todos = await this.admin.getAtrasos(eid);
+      this.atrasados = todos.filter(a => a.retraso_min >= this.alertas.atraso_min)
+        .sort((a, b) => b.retraso_min - a.retraso_min);
+    } catch (e) {
+      logError('revisar atrasos', e);
+      return;
+    }
+    const actuales = new Set(this.atrasados.map(a => a.bus_id));
+    const previos = this.atrasadosPrevios;
+    this.atrasadosPrevios = actuales;
+    this.armarAtencion();
+    // Como con la señal: al abrir el panel no avisa lo que ya estaba.
+    if (!previos) return;
+    const nuevos = this.atrasados.filter(a => !previos.has(a.bus_id));
+    if (nuevos.length) {
+      this.avisar(nuevos.length === 1 ? `${nuevos[0].placa} salió ${nuevos[0].retraso_min} min tarde` : `${nuevos.length} buses salieron tarde`, 'warning');
+    }
+  }
+
+  // Una emergencia que llega con el panel abierto se avisa siempre, con o sin
+  // configuración: es lo único que no se puede apagar.
+  private revisarEmergenciasNuevas() {
+    const actuales = new Set(this.emergencias.filter(e => e.estado === 'pendiente').map(e => e.id));
+    const previas = this.emergenciasPrevias;
+    this.emergenciasPrevias = actuales;
+    if (!previas) return;
+    const nuevas = [...actuales].filter(id => !previas.has(id));
+    if (nuevas.length) this.avisar(nuevas.length === 1 ? 'Nueva emergencia: un chofer activó el botón de pánico' : `${nuevas.length} emergencias nuevas`, 'danger');
+  }
+
+  private async avisar(m: string, color: string) {
+    this.pitido();
+    const t = await this.toastCtrl.create({ message: m, duration: 4000, color, position: 'top' });
+    await t.present();
+  }
+
+  // Dos tonos cortos con Web Audio: sin archivo de sonido que descargar. El
+  // navegador puede bloquearlo hasta que la persona toque la página.
+  private pitido(forzar = false) {
+    if (!forzar && !this.alertas.sonido) return;
+    try {
+      const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      [880, 660].forEach((f, i) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, ctx.currentTime + i * 0.18);
+        g.gain.exponentialRampToValueAtTime(0.2, ctx.currentTime + i * 0.18 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i * 0.18 + 0.16);
+        o.connect(g).connect(ctx.destination);
+        o.start(ctx.currentTime + i * 0.18);
+        o.stop(ctx.currentTime + i * 0.18 + 0.17);
+      });
+      setTimeout(() => ctx.close(), 600);
+    } catch {}
   }
 
   trackAtencion = (_: number, a: Atencion) => a.clave;
@@ -768,6 +894,7 @@ export class EmpresaDashboardPage implements OnInit, OnDestroy {
     const a = this.rangoInforme(0), b = this.rangoInforme(1);
     // Aparte y sin esperar: si falla, el resto del informe se ve igual.
     this.cargarABordo(a.desde, a.hasta);
+    this.cargarComparativo(a.desde, a.hasta);
     try {
       const [ahora, antes] = await Promise.all([this.admin.getInforme(a.desde, a.hasta), this.admin.getInforme(b.desde, b.hasta)]);
       this.informe = ahora;
@@ -778,6 +905,50 @@ export class EmpresaDashboardPage implements OnInit, OnDestroy {
     } finally {
       this.informeCargando = false;
     }
+  }
+
+  // ---- FRENTE AL SECTOR ----
+  comparativo: ComparativoSector | null = null;
+
+  private async cargarComparativo(desde: string, hasta: string) {
+    try {
+      this.comparativo = await this.admin.getComparativoSector(desde, hasta);
+    } catch (e) {
+      logError('comparar con el sector', e);
+      this.comparativo = null;
+    }
+  }
+
+  // Una fila por indicador: el valor propio, el promedio y si es mejor o peor.
+  // En cancelaciones, menos es mejor.
+  get filasSector(): { label: string; mia: string; sector: string; tono: 'bien' | 'mal' | 'igual' | '' }[] {
+    const c = this.comparativo;
+    if (!c?.mia) return [];
+    const f = (n: number | null | undefined, suf = '') => n == null ? '—' : this.num(Number(n)) + suf;
+    const tono = (a: number | null | undefined, b: number | null | undefined, subirEsBueno: boolean): 'bien' | 'mal' | 'igual' | '' => {
+      if (a == null || b == null) return '';
+      if (Math.abs(a - b) < 0.05) return 'igual';
+      return (a > b) === subirEsBueno ? 'bien' : 'mal';
+    };
+    const s = c.sector;
+    return [
+      { label: 'Salidas a tiempo', mia: f(c.mia.puntualidad_pct, ' %'), sector: f(s?.puntualidad_pct, ' %'), tono: tono(c.mia.puntualidad_pct, s?.puntualidad_pct, true) },
+      { label: 'Viajes por bus', mia: f(c.mia.viajes_por_bus), sector: f(s?.viajes_por_bus), tono: tono(c.mia.viajes_por_bus, s?.viajes_por_bus, true) },
+      { label: 'Viajes cancelados', mia: f(c.mia.cancelados_pct, ' %'), sector: f(s?.cancelados_pct, ' %'), tono: tono(c.mia.cancelados_pct, s?.cancelados_pct, false) },
+    ];
+  }
+
+  get hallazgoSector(): string {
+    const c = this.comparativo;
+    if (!c) return '';
+    if (!c.mia) return 'Sin viajes en este período, todavía no hay con qué compararte.';
+    if (!c.sector) {
+      const faltan = 3 - c.empresas_comparadas;
+      return `Todavía no hay suficientes empresas para comparar: hacen falta ${faltan} ${faltan === 1 ? 'empresa más' : 'empresas más'} con viajes en el período. Mientras tanto ves tus propios números.`;
+    }
+    const filas = this.filasSector.filter(f => f.tono === 'bien' || f.tono === 'mal');
+    const bien = filas.filter(f => f.tono === 'bien').length;
+    return `Comparado con el promedio de ${c.empresas_comparadas} empresas: mejor en ${bien} de ${filas.length} indicadores.`;
   }
 
   cambiarPeriodo(d: 7 | 30 | 90) {
@@ -1044,7 +1215,9 @@ export class EmpresaDashboardPage implements OnInit, OnDestroy {
   private rutaMarkers: maplibregl.Marker[] = [];
   private mapClickHandler: ((e: maplibregl.MapMouseEvent) => void) | null = null;
 
-  private readonly STALE_MS = 45000;
+  // Cuánto sin posición para tomar un bus en ruta como "sin señal": lo elige
+  // la empresa en Alertas (45 s si no lo cambió).
+  private get STALE_MS(): number { return this.alertas.sin_senal_seg * 1000; }
   private readonly REMOVE_MS = 5 * 60 * 1000;
 
   editingRuta: Ruta | null = null;
@@ -1080,6 +1253,7 @@ export class EmpresaDashboardPage implements OnInit, OnDestroy {
   async ngOnInit() {
     this.fixContentOffset();
     this.relojTimer = setInterval(() => { this.ahora = Date.now(); this.revisarSinSenal(); }, 5000);
+    this.atrasoTimer = setInterval(() => this.revisarAtrasos(), 60000);
     try {
       this.profile = await this.supabase.getProfile();
       if (this.profile?.empresa_id) {
@@ -1124,6 +1298,7 @@ export class EmpresaDashboardPage implements OnInit, OnDestroy {
     this.anomalias = anomalias;
     this.reportes = reportes;
     this.emergencias = emergencias;
+    this.revisarEmergenciasNuevas();
     this.avisos = avisos;
     this.planes = planes;
     this.miSuscripcion = miSuscripcion;
@@ -1144,6 +1319,15 @@ export class EmpresaDashboardPage implements OnInit, OnDestroy {
     this.equipo = equipo;
     this.notificaciones = notificaciones;
     this.seguidores = seguidores;
+    // La configuración de alertas tampoco tumba el panel: sin ella valen las de
+    // siempre. Lo que se está editando sin guardar no se pisa con el refresco.
+    this.admin.getConfigAlertas(eid).then(c => {
+      const editando = this.alertasCambiadas;
+      this.alertas = c;
+      if (!editando) this.alertasForm = { ...c };
+      this.armarAtencion();
+      if (this.atrasadosPrevios === null) this.revisarAtrasos();
+    }).catch(e => logError('cargar las alertas', e));
     // Aparte: si falla, el indicador queda en "—" y nada más.
     this.admin.getPuntualidad(30).then(p => this.puntualidadRutas = p)
       .catch(e => logError('cargar la puntualidad', e));
@@ -1462,7 +1646,8 @@ export class EmpresaDashboardPage implements OnInit, OnDestroy {
     if (tab === 'horarios') {
       this.loadHorariosResumen();
     }
-    if (tab === 'gtfs') this.cargarEstadoGtfs();
+    if (tab === 'gtfs') { this.cargarEstadoGtfs(); this.cargarApi(); }
+    if (tab === 'alertas') this.alertasForm = { ...this.alertas };
     if (tab === 'informes') this.cargarInforme();
     if (tab === 'personalizacion') {
       // Los canvas recién existen cuando Angular pintó el panel.
@@ -1696,6 +1881,89 @@ export class EmpresaDashboardPage implements OnInit, OnDestroy {
 
   abrirEnlace(url: string) {
     window.open(url, '_blank', 'noopener');
+  }
+
+  // ---- API PRIVADA (plan Enterprise) ----
+  // Lo público ya sale por los enlaces GTFS; esto es para que otro sistema de
+  // la empresa lea sus buses, viajes y rutas con una clave.
+  apiDisponible: boolean | null = null;
+  clavesApi: ClaveApi[] = [];
+  // La clave recién creada: se muestra una vez y se olvida al salir.
+  claveNueva: string | null = null;
+  creandoClave = false;
+
+  get apiUrl(): string {
+    return `${environment.supabaseUrl}/functions/v1/api-empresa`;
+  }
+
+  get clavesActivas(): ClaveApi[] {
+    return this.clavesApi.filter(c => !c.revocada_at);
+  }
+
+  usoClave(c: ClaveApi): string {
+    return c.ultimo_uso ? 'Usada ' + this.hace(c.ultimo_uso) : 'Sin usar todavía';
+  }
+
+  private async cargarApi() {
+    this.claveNueva = null;
+    try {
+      this.apiDisponible = await this.admin.tieneApi();
+      this.clavesApi = this.apiDisponible ? await this.admin.getClavesApi() : [];
+    } catch (e) {
+      logError('cargar la API', e);
+      this.apiDisponible = false;
+    }
+  }
+
+  async crearClave() {
+    if (this.creandoClave) return;
+    const alert = await this.alertCtrl.create({ cssClass: 'buxi-alert',
+      header: 'Nueva clave de la API',
+      message: 'Ponele un nombre que diga dónde la vas a usar, para reconocerla después.',
+      inputs: [{ name: 'nombre', type: 'text', placeholder: 'Ej.: Sistema de contabilidad', attributes: { maxlength: 60 } }],
+      buttons: [
+        { text: 'Cancelar', role: 'cancel' },
+        { text: 'Crear', handler: (d) => {
+          const nombre = (d?.nombre || '').trim();
+          if (!nombre) { this.showToast('Ponele un nombre a la clave', 'warning'); return false; }
+          this.ejecutarCrearClave(nombre);
+          return true;
+        }},
+      ],
+    });
+    await alert.present();
+  }
+
+  private async ejecutarCrearClave(nombre: string) {
+    this.creandoClave = true;
+    try {
+      this.claveNueva = await this.admin.crearClaveApi(nombre);
+      this.clavesApi = await this.admin.getClavesApi();
+    } catch (e: any) {
+      this.showToast(e?.message || 'No se pudo crear la clave', 'danger');
+    } finally {
+      this.creandoClave = false;
+    }
+  }
+
+  async revocarClave(c: ClaveApi) {
+    const alert = await this.alertCtrl.create({ cssClass: 'buxi-alert',
+      header: 'Revocar clave',
+      message: `¿Revocar "${esc(c.nombre)}"? Lo que la use deja de funcionar al instante y no se puede deshacer.`,
+      buttons: [
+        { text: 'Cancelar', role: 'cancel' },
+        { text: 'Revocar', role: 'destructive', handler: async () => {
+          try {
+            await this.admin.revocarClaveApi(c.id);
+            this.clavesApi = await this.admin.getClavesApi();
+            this.showToast('Clave revocada');
+          } catch (e: any) {
+            this.showToast(e?.message || 'No se pudo revocar', 'danger');
+          }
+        }},
+      ],
+    });
+    await alert.present();
   }
 
   private async guardarEnUnidades() {
@@ -2988,6 +3256,7 @@ export class EmpresaDashboardPage implements OnInit, OnDestroy {
   ngOnDestroy() {
     if (this.staleCheckInterval) clearInterval(this.staleCheckInterval);
     if (this.relojTimer) clearInterval(this.relojTimer);
+    if (this.atrasoTimer) clearInterval(this.atrasoTimer);
     if (this.liveChannel) supabaseClient().removeChannel(this.liveChannel);
     if (this.liveMap) this.liveMap.remove();
     if (this.realtimeChannel) {
