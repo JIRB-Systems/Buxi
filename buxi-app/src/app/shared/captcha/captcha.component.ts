@@ -15,7 +15,6 @@ import { environment } from '../../../environments/environment';
 //   2) recién después, activar el captcha en Supabase con la clave secreta.
 
 interface Turnstile {
-  ready(callback: () => void): void;
   render(el: HTMLElement, opciones: Record<string, unknown>): string;
   reset(id?: string): void;
   remove(id?: string): void;
@@ -100,8 +99,9 @@ export class CaptchaComponent implements AfterViewInit, OnDestroy {
 
   private async cargar(): Promise<void> {
     try {
+      // El evento load ya garantiza que el script se ejecutó. Turnstile
+      // rechaza ready() cuando su script se carga con async.
       const turnstile = await obtenerTurnstile();
-      await new Promise<void>(resolve => turnstile.ready(resolve));
       if (!this.destruido) this.dibujar(turnstile);
     } catch {
       this.publicar(null, true);
