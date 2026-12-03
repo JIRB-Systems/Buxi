@@ -1,6 +1,7 @@
-// ---- PANEL FLOTANTE DE LISTAS (Rutas / Favoritos / Alertas) ----
-// Hoja que sube sobre el mapa. No es una pantalla: el mapa sigue vivo detrás
-// y se ve por encima del panel.
+// ---- PANEL FLOTANTE DE LISTAS (Rutas / Favoritos / Alertas / Lugares) ----
+// Hoja anclada entre la barra superior y el dock inferior: así el título y
+// el buscador quedan siempre en la misma posición cómoda arriba, aunque la
+// lista quede vacía o muestre "Sin resultados".
 .sheet-scrim {
   position: absolute;
   inset: 0;
@@ -14,9 +15,9 @@
 .list-panel {
   position: absolute;
   left: 12px; right: 12px;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 104px);
+  top: calc(env(safe-area-inset-top, 20px) + 76px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + var(--bx-dock-alto, 64px) + 14px);
   z-index: 1450;
-  max-height: min(62vh, 520px);
   display: flex;
   flex-direction: column;
   padding: 8px 0 6px;
@@ -201,6 +202,7 @@
 // ---- PESTAÑAS DE FAVORITOS (rutas / empresas) ----
 .lp-tabs {
   display: flex; gap: 6px;
+  flex-shrink: 0;
   margin: 0 14px 10px;
   padding: 4px;
   background: rgba(255,255,255,0.05);
