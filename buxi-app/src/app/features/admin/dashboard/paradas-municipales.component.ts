@@ -10,6 +10,7 @@ import {
 import { ParadaMunicipal, ParadasMunicipalesService, TipoParadaMunicipal } from '../../../core/services/paradas-municipales.service';
 import { FeaturesService } from '../../../core/services/features.service';
 import { logError } from '../../../core/utils/log';
+import { coincideBusqueda, normalizarBusqueda } from '../../../core/utils/buscar';
 
 // Lo que se está editando: una parada nueva, una corrección de una parada de
 // OpenStreetMap (osm_id) o una de las ya cargadas por JIRB (id).
@@ -57,8 +58,8 @@ export class ParadasMunicipalesComponent implements AfterViewInit, OnDestroy {
   buscando = false;
 
   get paradasFiltradas(): ParadaMunicipal[] {
-    const q = this.filtro.trim().toLowerCase();
-    return q ? this.paradas.filter(p => p.nombre.toLowerCase().includes(q)) : this.paradas;
+    const q = this.filtro;
+    return normalizarBusqueda(q) ? this.paradas.filter(p => coincideBusqueda(p.nombre, q)) : this.paradas;
   }
 
   get cuentas(): { nuevas: number; corregidas: number; ocultas: number } {

@@ -5,6 +5,7 @@ import { environment } from '../../../environments/environment';
 import { Favorito, FavoritoEmpresa, NotificacionEmpresa, Horario, Calificacion, UserPreferences, Anuncio, Boleto, ReporteBug, TipoMensajePasajero, TITULO_MENSAJE_PASAJERO, ViajePasajero } from '../models/features.model';
 import { Parada, Ruta } from '../models/transport.model';
 import { caminataEstimada } from '../utils/viaje';
+import { normalizarBusqueda } from '../utils/buscar';
 
 export interface PuntoGeo { lat: number; lng: number; }
 
@@ -295,23 +296,31 @@ export class FeaturesService {
     // consultan varias variantes en paralelo: "terminal de buses X" cubre
     // terminales municipales, "terminal X" cubre terminales con nombre de
     // empresa (ej. "Terminal Pulmitan").
+    //
+    // Dos buscadores, porque cada uno falla donde el otro acierta: OpenStreetMap
+    // (Nominatim) encuentra hospitales, terminales y comercios; MapTiler, el
+    // mismo que dibuja el mapa, encuentra bien ciudades y barrios y aguanta más
+    // uso. Si uno no responde, queda el otro.
     const cleaned = this.cleanPlaceQuery(q) || q;
-    const variants = Array.from(new Set([q, cleaned, `terminal de buses ${cleaned}`, `terminal ${cleaned}`]));
-
-    const [osmResults, custom] = await Promise.all([
-      Promise.all(variants.map(v => this.searchPlacesRaw(v))),
+    const [custom, osm, maptiler, terminales] = await Promise.all([
       this.searchCustomPlaces(q),
+      this.searchNominatim(q, 5),
+      this.searchMaptiler(q, 5),
+      this.searchNominatim(`terminal ${cleaned}`, 3),
     ]);
 
     const merged: { label: string; lat: number; lng: number }[] = [];
     const seen = new Set<string>();
-    for (const list of [custom, ...osmResults]) {
+    for (const list of [custom, osm, maptiler, terminales]) {
       for (const item of list) {
-        const key = `${item.lat.toFixed(4)},${item.lng.toFixed(4)}`;
-        if (!seen.has(key)) {
-          seen.add(key);
-          merged.push(item);
-        }
+        // El mismo lugar llega de los dos buscadores con el centro corrido
+        // unos metros: se compara por nombre y zona además de por punto.
+        const punto = `${item.lat.toFixed(4)},${item.lng.toFixed(4)}`;
+        const zona = `${normalizarBusqueda(item.label.split(',')[0])}@${item.lat.toFixed(2)},${item.lng.toFixed(2)}`;
+        if (seen.has(punto) || seen.has(zona)) continue;
+        seen.add(punto);
+        seen.add(zona);
+        merged.push(item);
       }
     }
     return merged.slice(0, 8);
@@ -333,16 +342,47 @@ export class FeaturesService {
     if (error) throw error;
   }
 
-  private async searchPlacesRaw(query: string): Promise<{ label: string; lat: number; lng: number }[]> {
-    const url = `${environment.supabaseUrl}/functions/v1/geocode?q=${encodeURIComponent(query)}&limit=5`;
+  // Se llama directo desde el navegador (los dos permiten CORS). Antes pasaba
+  // por la función `geocode` de Supabase, pero Nominatim dejó de contestarle
+  // al servidor (devolvía la lista vacía para todo, hasta "Liberia") y además
+  // su límite de 20 consultas por minuto se gastaba en cinco búsquedas. Desde
+  // el navegador cada pasajero consulta con su propia conexión.
+  private async searchNominatim(query: string, limit: number): Promise<{ label: string; lat: number; lng: number }[]> {
+    const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}`
+      + `&format=json&limit=${limit}&countrycodes=cr&accept-language=es`;
+    const data = await this.getJson(url);
+    if (!Array.isArray(data)) return [];
+    return data
+      .map((d: any) => ({ label: String(d.display_name ?? ''), lat: parseFloat(d.lat), lng: parseFloat(d.lon) }))
+      .filter(p => p.label && Number.isFinite(p.lat) && Number.isFinite(p.lng));
+  }
+
+  // La clave de MapTiler es la pública del mapa, limitada a los dominios de
+  // la app desde el panel de MapTiler.
+  private async searchMaptiler(query: string, limit: number): Promise<{ label: string; lat: number; lng: number }[]> {
+    if (!environment.maptilerKey) return [];
+    const url = `https://api.maptiler.com/geocoding/${encodeURIComponent(query)}.json`
+      + `?key=${environment.maptilerKey}&country=cr&language=es&limit=${limit}`;
+    const data = await this.getJson(url);
+    const features = Array.isArray(data?.features) ? data.features : [];
+    return features
+      .map((f: any) => ({ label: String(f.place_name ?? f.text ?? ''), lat: Number(f.center?.[1]), lng: Number(f.center?.[0]) }))
+      .filter((p: { label: string; lat: number; lng: number }) => p.label && Number.isFinite(p.lat) && Number.isFinite(p.lng));
+  }
+
+  // Un buscador colgado no puede dejar el panel girando para siempre.
+  private async getJson(url: string): Promise<any> {
     try {
-      const res = await fetch(url);
-      const data = await res.json();
-      if (Array.isArray(data)) {
-        return data.map((d: any) => ({ label: d.display_name, lat: parseFloat(d.lat), lng: parseFloat(d.lon) }));
-      }
-    } catch {}
-    return [];
+      // AbortSignal.timeout no existe en WebViews de Android viejos.
+      const signal = typeof AbortSignal !== 'undefined' && typeof (AbortSignal as any).timeout === 'function'
+        ? (AbortSignal as any).timeout(6000) as AbortSignal
+        : undefined;
+      const res = await fetch(url, { signal });
+      if (!res.ok) return null;
+      return await res.json();
+    } catch {
+      return null;
+    }
   }
 
   // ---- GEOCODIFICACIÓN (nombre de lugar -> coordenadas) ----
@@ -358,15 +398,10 @@ export class FeaturesService {
   }
 
   private async geocodeRaw(query: string): Promise<{ lat: number; lng: number } | null> {
-    const url = `${environment.supabaseUrl}/functions/v1/geocode?q=${encodeURIComponent(query)}&limit=1`;
-    try {
-      const res = await fetch(url);
-      const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) {
-        return { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
-      }
-    } catch {}
-    return null;
+    const [osm] = await this.searchNominatim(query, 1);
+    if (osm) return { lat: osm.lat, lng: osm.lng };
+    const [mt] = await this.searchMaptiler(query, 1);
+    return mt ? { lat: mt.lat, lng: mt.lng } : null;
   }
 
   // ---- ETA & PARADA CERCANA ----

@@ -25,6 +25,7 @@ import { createMap, htmlMarkerEl, animateMarkerTo } from '../../../core/utils/ma
 import { descargarFacturaPDF } from '../../../core/utils/factura-pdf';
 import { descargarReporteMensualPDF } from '../../../core/utils/reporte-mensual-pdf';
 import { claveValida, REGLA_CLAVE } from '../../../core/utils/clave';
+import { coincideBusqueda } from '../../../core/utils/buscar';
 
 interface Senal { ts: number; kmh: number; lat: number; lng: number; }
 
@@ -1012,7 +1013,7 @@ export class EmpresaDashboardPage implements OnInit, OnDestroy {
     return base.filter(b =>
       b.placa.toLowerCase().includes(q) ||
       (b.numero_unidad || '').toLowerCase().includes(q) ||
-      (b.ruta?.nombre || '').toLowerCase().includes(q)
+      coincideBusqueda(b.ruta?.nombre, q)
     );
   }
 

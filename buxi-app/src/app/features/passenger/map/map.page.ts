@@ -30,6 +30,7 @@ import { fotoCuadrada } from '../../../core/utils/imagen';
 import { esc, colorSeguro } from '../../../core/utils/html';
 import { rutaCorta, tintaSobre } from '../../../core/utils/marca';
 import { nombreCortoLugar } from '../../../core/utils/lugar';
+import { coincideBusqueda, normalizarBusqueda } from '../../../core/utils/buscar';
 import {
   SpritesBus, SPRITE_PASO_MEDIO, cargarSpritesBus, dirDeSprite,
   registrarIconoBus as registrarSpriteBus,
@@ -430,16 +431,39 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy, ViewWillEnter,
     }
   }
 
-  // Rutas filtradas por el buscador del panel (nombre, origen, destino o empresa).
+  // Rutas filtradas por el buscador del panel: nombre, origen, destino,
+  // empresa y también los pueblos por donde pasa (sus paradas), sin importar
+  // tildes ni el orden de las palabras. Antes "San Jose" no encontraba ninguna
+  // ruta de "San José" y "Curridabat" no encontraba la de Cartago.
   get panelRutas(): Ruta[] {
-    const q = this.panelSearch.trim().toLowerCase();
+    const q = this.panelSearch.trim();
     const base = this.activePanel === 'favoritos'
       ? this.allRutas.filter(r => this.favoritoRutaIds.has(r.id))
       : this.allRutas;
-    if (!q) return base;
-    return base.filter(r =>
-      `${r.nombre} ${r.origen} ${r.destino} ${r.empresa?.nombre || ''}`.toLowerCase().includes(q),
-    );
+    if (!normalizarBusqueda(q)) return base;
+    const textos = this.textoBusquedaRutas();
+    return base.filter(r => coincideBusqueda(textos.get(r.id) ?? '', q));
+  }
+
+  // El texto de búsqueda de cada ruta, ya normalizado. Se arma una vez por
+  // juego de rutas y paradas: el getter corre en cada detección de cambios.
+  private busquedaRutasCache: { rutas: Ruta[]; paradas: Parada[]; textos: Map<string, string> } | null = null;
+  private textoBusquedaRutas(): Map<string, string> {
+    const c = this.busquedaRutasCache;
+    if (c && c.rutas === this.allRutas && c.paradas === this.allParadas) return c.textos;
+    const paradasPorRuta = new Map<string, string[]>();
+    for (const p of this.allParadas) {
+      const l = paradasPorRuta.get(p.ruta_id);
+      if (l) l.push(p.nombre); else paradasPorRuta.set(p.ruta_id, [p.nombre]);
+    }
+    const textos = new Map<string, string>();
+    for (const r of this.allRutas) {
+      textos.set(r.id, normalizarBusqueda(
+        [r.nombre, r.origen, r.destino, r.empresa?.nombre, ...(paradasPorRuta.get(r.id) ?? [])].join(' '),
+      ));
+    }
+    this.busquedaRutasCache = { rutas: this.allRutas, paradas: this.allParadas, textos };
+    return textos;
   }
 
   // ---- RUTAS Y EMPRESAS: pestañas y filtros ----
@@ -492,19 +516,19 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy, ViewWillEnter,
 
   // Todas las empresas, las más cercanas primero, pasadas por el buscador.
   get panelEmpresas(): { empresa: EmpresaListItem; distanceKm: number | null }[] {
-    const q = this.panelSearch.trim().toLowerCase();
+    const q = this.panelSearch;
     const base = this.empresasTodas.length ? this.empresasTodas : this.empresas.map(e => ({ empresa: e, distanceKm: null }));
-    if (!q) return base;
-    return base.filter(x => `${x.empresa.nombre} ${x.empresa.rutaResumen}`.toLowerCase().includes(q));
+    if (!normalizarBusqueda(q)) return base;
+    return base.filter(x => coincideBusqueda(`${x.empresa.nombre} ${x.empresa.rutaResumen}`, q));
   }
 
   // Empresas de la pestaña "Empresas" de favoritos: solo las que el pasajero
   // sigue, pasadas por el mismo buscador del panel.
   get panelEmpresasFavoritas(): EmpresaListItem[] {
-    const q = this.panelSearch.trim().toLowerCase();
+    const q = this.panelSearch;
     const base = this.empresas.filter(e => this.favoritoEmpresaIds.has(e.id));
-    if (!q) return base;
-    return base.filter(e => e.nombre.toLowerCase().includes(q));
+    if (!normalizarBusqueda(q)) return base;
+    return base.filter(e => coincideBusqueda(e.nombre, q));
   }
 
   // Globito de la campana. Si el usuario apagó las notificaciones en su perfil
@@ -654,9 +678,9 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy, ViewWillEnter,
 
   // Con muchas rutas (La Reina del Campo tiene decenas) se busca adentro.
   get empresaDetailFiltradas() {
-    const q = this.empresaDetailBusqueda.trim().toLowerCase();
-    if (!q) return this.empresaDetailRutas;
-    return this.empresaDetailRutas.filter(r => `${r.nombre} ${r.origen} ${r.destino}`.toLowerCase().includes(q));
+    const q = this.empresaDetailBusqueda;
+    if (!normalizarBusqueda(q)) return this.empresaDetailRutas;
+    return this.empresaDetailRutas.filter(r => coincideBusqueda(`${r.nombre} ${r.origen} ${r.destino}`, q));
   }
 
   get empresaDetailVivos(): number {
