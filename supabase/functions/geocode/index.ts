@@ -74,19 +74,70 @@ Deno.serve(async (req: Request) => {
     });
   }
 
-  const nominatimUrl = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&limit=${limit}&countrycodes=cr`;
+  // Primero Nominatim. Si no contesta bien (bloqueo, caída, HTML en vez de
+  // JSON), se pregunta a Photon, que usa los mismos datos de OpenStreetMap.
+  // Antes, cualquier falla de Nominatim terminaba en una lista vacía y el
+  // buscador decía "Sin resultados" hasta para "Nicoya" o "Liberia", sin que
+  // quedara rastro de por qué.
+  let lugares = await buscarEnNominatim(q, limit);
+  if (lugares === null) lugares = await buscarEnPhoton(q, limit);
 
-  try {
-    const res = await fetch(nominatimUrl, {
-      headers: { "User-Agent": "Buxci/1.0 (hola@buxci.com)" },
-    });
-    const data = await res.json();
-    return new Response(JSON.stringify(data), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
-  } catch (_err) {
-    return new Response(JSON.stringify([]), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
-  }
+  return new Response(JSON.stringify(lugares ?? []), {
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
 });
+
+type Lugar = { display_name: string; lat: string; lon: string };
+
+// `null` = Nominatim no respondió como corresponde; `[]` = respondió que no
+// hay nada (y entonces no vale la pena preguntarle a nadie más).
+async function buscarEnNominatim(q: string, limit: string): Promise<Lugar[] | null> {
+  const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&limit=${limit}&countrycodes=cr`;
+  try {
+    const res = await fetch(url, {
+      headers: { "User-Agent": "Buxci/1.0 (hola@buxci.com)" },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) {
+      console.error(`geocode: Nominatim respondió ${res.status}`);
+      return null;
+    }
+    const data = await res.json();
+    return Array.isArray(data) ? data : null;
+  } catch (err) {
+    console.error("geocode: Nominatim falló:", err instanceof Error ? err.message : err);
+    return null;
+  }
+}
+
+// Photon (komoot): mismos datos de OpenStreetMap, otro servidor. Se limita a
+// Costa Rica con un recuadro y se devuelve con la forma de Nominatim, que es
+// la que la app ya sabe leer.
+const COSTA_RICA = "-86.0,8.0,-82.5,11.3";
+async function buscarEnPhoton(q: string, limit: string): Promise<Lugar[] | null> {
+  const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=${limit}&bbox=${COSTA_RICA}`;
+  try {
+    const res = await fetch(url, {
+      headers: { "User-Agent": "Buxci/1.0 (hola@buxci.com)" },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) {
+      console.error(`geocode: Photon respondió ${res.status}`);
+      return null;
+    }
+    const data = await res.json();
+    // deno-lint-ignore no-explicit-any
+    return (data?.features ?? []).flatMap((f: any) => {
+      const [lon, lat] = f?.geometry?.coordinates ?? [];
+      if (typeof lat !== "number" || typeof lon !== "number") return [];
+      const p = f.properties ?? {};
+      const calle = [p.street, p.housenumber].filter(Boolean).join(" ");
+      const partes = [p.name, calle, p.district, p.city, p.county, p.state, p.country ?? "Costa Rica"]
+        .filter((x: unknown, i: number, a: unknown[]) => x && a.indexOf(x) === i);
+      return [{ display_name: partes.join(", "), lat: String(lat), lon: String(lon) }];
+    });
+  } catch (err) {
+    console.error("geocode: Photon falló:", err instanceof Error ? err.message : err);
+    return null;
+  }
+}
